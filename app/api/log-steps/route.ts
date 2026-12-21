@@ -4,6 +4,9 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const EMBEDDED_DATE_PATTERN = /(\d{4}-\d{2}-\d{2})/;
+// Profil par défaut si le raccourci iOS n'envoie pas de champ "profile" — garde l'automatisation
+// déjà configurée sur le téléphone de Papa fonctionnelle sans qu'il ait à la retoucher.
+const DEFAULT_PROFILE_NAME = "Papa";
 
 function isAuthorized(request: NextRequest): boolean {
   const secret = process.env.STEPS_SYNC_SECRET;
@@ -42,7 +45,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "JSON invalide." }, { status: 400 });
   }
 
-  const { date: rawDate, steps: rawSteps } = body as { date?: unknown; steps?: unknown };
+  const {
+    date: rawDate,
+    steps: rawSteps,
+    profile: rawProfile,
+  } = body as { date?: unknown; steps?: unknown; profile?: unknown };
+
   const date = normalizeDate(rawDate);
   if (!date) {
     return NextResponse.json(
@@ -58,13 +66,27 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const profileName =
+    typeof rawProfile === "string" && rawProfile.trim() !== "" ? rawProfile.trim() : DEFAULT_PROFILE_NAME;
+
   const year = Number(date.slice(0, 4));
   const roundedSteps = Math.round(stepsValue);
   const supabase = createServerSupabaseClient();
 
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("name", profileName)
+    .maybeSingle();
+  if (profileError) return NextResponse.json({ error: profileError.message }, { status: 500 });
+  if (!profile) {
+    return NextResponse.json({ error: `Profil "${profileName}" introuvable.` }, { status: 404 });
+  }
+
   const { data: existing, error: findError } = await supabase
     .from("step_entries")
     .select("id")
+    .eq("profile_id", profile.id)
     .eq("year", year)
     .eq("date", date)
     .eq("source", "healthkit")
@@ -79,6 +101,7 @@ export async function POST(request: NextRequest) {
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   } else {
     const { error } = await supabase.from("step_entries").insert({
+      profile_id: profile.id,
       year,
       date,
       steps: roundedSteps,
@@ -89,5 +112,5 @@ export async function POST(request: NextRequest) {
   }
 
   revalidatePath("/");
-  return NextResponse.json({ ok: true, year, date, steps: roundedSteps });
+  return NextResponse.json({ ok: true, profile: profileName, year, date, steps: roundedSteps });
 }

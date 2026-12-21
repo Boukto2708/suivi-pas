@@ -5,7 +5,7 @@ import { createReward, deleteReward } from "@/lib/actions/rewards";
 import { fireConfetti } from "@/components/Confetti";
 import type { Reward } from "@/lib/types";
 
-function AddRewardForm() {
+function AddRewardForm({ profileId }: { profileId: string }) {
   const [open, setOpen] = useState(false);
   const [label, setLabel] = useState("");
   const [threshold, setThreshold] = useState("");
@@ -22,7 +22,7 @@ function AddRewardForm() {
     setSaving(true);
     setError("");
     try {
-      await createReward(label, thresholdValue);
+      await createReward(profileId, label, thresholdValue);
       setLabel("");
       setThreshold("");
       setOpen(false);
@@ -85,9 +85,11 @@ function AddRewardForm() {
 }
 
 export function RewardsSection({
+  profileId,
   rewards,
   completedCount,
 }: {
+  profileId: string;
   rewards: Reward[];
   completedCount: number;
 }) {
@@ -167,7 +169,7 @@ export function RewardsSection({
         </ul>
       )}
 
-      <AddRewardForm />
+      <AddRewardForm profileId={profileId} />
     </div>
   );
 }

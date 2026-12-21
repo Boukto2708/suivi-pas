@@ -8,10 +8,12 @@ function formatSteps(n: number): string {
 }
 
 export function GoalSetup({
+  profileId,
   year,
   currentTarget,
   compact = false,
 }: {
+  profileId: string;
   year: number;
   currentTarget?: number;
   compact?: boolean;
@@ -31,7 +33,7 @@ export function GoalSetup({
     setSaving(true);
     setError("");
     try {
-      await setGoalForYear(year, target);
+      await setGoalForYear(profileId, year, target);
       setOpen(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erreur lors de l'enregistrement.");

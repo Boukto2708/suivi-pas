@@ -10,7 +10,7 @@ function todayIso(): string {
   return `${d.getFullYear()}-${month}-${day}`;
 }
 
-export function AddStepsForm({ year }: { year: number }) {
+export function AddStepsForm({ profileId, year }: { profileId: string; year: number }) {
   const [open, setOpen] = useState(false);
   const [steps, setSteps] = useState("");
   const [date, setDate] = useState(todayIso());
@@ -28,7 +28,7 @@ export function AddStepsForm({ year }: { year: number }) {
     setSaving(true);
     setError("");
     try {
-      await addStepEntry(year, date, value, note);
+      await addStepEntry(profileId, year, date, value, note);
       setSteps("");
       setNote("");
       setDate(todayIso());

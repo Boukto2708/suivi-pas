@@ -1,5 +1,12 @@
+export interface Profile {
+  id: string;
+  name: string;
+  created_at: string;
+}
+
 export interface StepGoal {
   id: string;
+  profile_id: string;
   year: number;
   target_steps: number;
   created_at: string;
@@ -10,6 +17,7 @@ export type StepEntrySource = "healthkit" | null;
 
 export interface StepEntry {
   id: string;
+  profile_id: string;
   year: number;
   date: string;
   steps: number;
@@ -34,6 +42,7 @@ export interface ProgramSession {
 
 export interface ActivityGoal {
   id: string;
+  profile_id: string;
   label: string;
   type: ActivityType;
   completed_at: string | null;
@@ -44,6 +53,7 @@ export interface ActivityGoal {
 
 export interface Reward {
   id: string;
+  profile_id: string;
   label: string;
   threshold: number;
   created_at: string;

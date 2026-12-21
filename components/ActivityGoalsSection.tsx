@@ -130,7 +130,7 @@ function PendingGoalItem({
   );
 }
 
-function AddGoalForm() {
+function AddGoalForm({ profileId }: { profileId: string }) {
   const [open, setOpen] = useState(false);
   const [label, setLabel] = useState("");
   const [type, setType] = useState<ActivityType>("course");
@@ -146,7 +146,7 @@ function AddGoalForm() {
     setSaving(true);
     setError("");
     try {
-      await createActivityGoal(label, type);
+      await createActivityGoal(profileId, label, type);
       setLabel("");
       setOpen(false);
     } catch (err) {
@@ -226,7 +226,15 @@ const FILTERS: { value: FilterValue; label: string }[] = [
   { value: "velo", label: "🚴 Vélo" },
 ];
 
-export function ActivityGoalsSection({ goals, streak }: { goals: ActivityGoal[]; streak: number }) {
+export function ActivityGoalsSection({
+  profileId,
+  goals,
+  streak,
+}: {
+  profileId: string;
+  goals: ActivityGoal[];
+  streak: number;
+}) {
   const [isPending, startTransition] = useTransition();
   const [filter, setFilter] = useState<FilterValue>("tous");
 
@@ -360,7 +368,7 @@ export function ActivityGoalsSection({ goals, streak }: { goals: ActivityGoal[];
         </details>
       )}
 
-      <AddGoalForm />
+      <AddGoalForm profileId={profileId} />
     </div>
   );
 }

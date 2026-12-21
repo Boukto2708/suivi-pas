@@ -31,17 +31,19 @@ export async function completeNextSession(id: string) {
   revalidatePath("/");
 }
 
-export async function listActivityGoals(): Promise<ActivityGoal[]> {
+export async function listActivityGoals(profileId: string): Promise<ActivityGoal[]> {
   const supabase = createServerSupabaseClient();
   const { data, error } = await supabase
     .from("activity_goals")
     .select("*")
+    .eq("profile_id", profileId)
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
   return data ?? [];
 }
 
 export async function createActivityGoal(
+  profileId: string,
   label: string,
   type: ActivityType,
   program?: ProgramSession[]
@@ -51,9 +53,12 @@ export async function createActivityGoal(
   if (type !== "course" && type !== "marche" && type !== "velo") throw new Error("Type invalide.");
 
   const supabase = createServerSupabaseClient();
-  const { error } = await supabase
-    .from("activity_goals")
-    .insert({ label: cleanLabel, type, program: program && program.length > 0 ? program : null });
+  const { error } = await supabase.from("activity_goals").insert({
+    profile_id: profileId,
+    label: cleanLabel,
+    type,
+    program: program && program.length > 0 ? program : null,
+  });
   if (error) throw new Error(error.message);
 
   revalidatePath("/");

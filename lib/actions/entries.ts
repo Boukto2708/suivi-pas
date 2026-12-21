@@ -4,11 +4,12 @@ import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { StepEntry } from "@/lib/types";
 
-export async function listEntriesForYear(year: number): Promise<StepEntry[]> {
+export async function listEntriesForYear(profileId: string, year: number): Promise<StepEntry[]> {
   const supabase = createServerSupabaseClient();
   const { data, error } = await supabase
     .from("step_entries")
     .select("*")
+    .eq("profile_id", profileId)
     .eq("year", year)
     .order("date", { ascending: false })
     .order("created_at", { ascending: false });
@@ -16,7 +17,13 @@ export async function listEntriesForYear(year: number): Promise<StepEntry[]> {
   return data ?? [];
 }
 
-export async function addStepEntry(year: number, date: string, steps: number, note: string) {
+export async function addStepEntry(
+  profileId: string,
+  year: number,
+  date: string,
+  steps: number,
+  note: string
+) {
   if (!date) throw new Error("La date est requise.");
   if (!Number.isFinite(steps) || steps <= 0) {
     throw new Error("Le nombre de pas doit être un nombre positif.");
@@ -24,6 +31,7 @@ export async function addStepEntry(year: number, date: string, steps: number, no
 
   const supabase = createServerSupabaseClient();
   const { error } = await supabase.from("step_entries").insert({
+    profile_id: profileId,
     year,
     date,
     steps: Math.round(steps),

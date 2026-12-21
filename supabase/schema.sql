@@ -1,15 +1,26 @@
 -- Suivi Pas : un objectif de pas pour l'année, et des entrées qu'on ajoute au fur et à mesure.
+-- Usage multi-profils sans mot de passe (sélecteur façon Netflix) : chaque table de données
+-- porte un profile_id, qui scope tout (objectif, historique, défis, récompenses).
+
+create table if not exists profiles (
+  id uuid primary key default gen_random_uuid(),
+  name text not null unique,
+  created_at timestamptz not null default now()
+);
 
 create table if not exists step_goals (
   id uuid primary key default gen_random_uuid(),
-  year integer not null unique,
+  profile_id uuid not null references profiles(id) on delete cascade,
+  year integer not null,
   target_steps bigint not null check (target_steps > 0),
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  unique (profile_id, year)
 );
 
 create table if not exists step_entries (
   id uuid primary key default gen_random_uuid(),
+  profile_id uuid not null references profiles(id) on delete cascade,
   year integer not null,
   date date not null,
   steps bigint not null check (steps > 0),
@@ -20,23 +31,13 @@ create table if not exists step_entries (
   created_at timestamptz not null default now()
 );
 
-create index if not exists step_entries_year_idx on step_entries (year);
-
--- Pas d'authentification (app privée, usage familial) : accès ouvert via la clé anon.
-alter table step_goals enable row level security;
-drop policy if exists "allow all on step_goals" on step_goals;
-create policy "allow all on step_goals" on step_goals
-  for all using (true) with check (true);
-
-alter table step_entries enable row level security;
-drop policy if exists "allow all on step_entries" on step_entries;
-create policy "allow all on step_entries" on step_entries
-  for all using (true) with check (true);
+create index if not exists step_entries_profile_year_idx on step_entries (profile_id, year);
 
 -- Défis courir/marcher : une liste libre d'objectifs à cocher, pour motiver
 -- en particulier la course (le pas n'y suffit pas).
 create table if not exists activity_goals (
   id uuid primary key default gen_random_uuid(),
+  profile_id uuid not null references profiles(id) on delete cascade,
   label text not null,
   type text not null check (type in ('course', 'marche', 'velo')),
   completed_at timestamptz,
@@ -49,12 +50,34 @@ create table if not exists activity_goals (
   created_at timestamptz not null default now()
 );
 
+create index if not exists activity_goals_profile_idx on activity_goals (profile_id);
+
 create table if not exists rewards (
   id uuid primary key default gen_random_uuid(),
+  profile_id uuid not null references profiles(id) on delete cascade,
   label text not null,
   threshold integer not null check (threshold > 0),
   created_at timestamptz not null default now()
 );
+
+create index if not exists rewards_profile_idx on rewards (profile_id);
+
+-- Pas d'authentification (app privée, usage familial) : accès ouvert via la clé anon,
+-- la séparation des données entre profils est gérée côté application (profile_id).
+alter table profiles enable row level security;
+drop policy if exists "allow all on profiles" on profiles;
+create policy "allow all on profiles" on profiles
+  for all using (true) with check (true);
+
+alter table step_goals enable row level security;
+drop policy if exists "allow all on step_goals" on step_goals;
+create policy "allow all on step_goals" on step_goals
+  for all using (true) with check (true);
+
+alter table step_entries enable row level security;
+drop policy if exists "allow all on step_entries" on step_entries;
+create policy "allow all on step_entries" on step_entries
+  for all using (true) with check (true);
 
 alter table activity_goals enable row level security;
 drop policy if exists "allow all on activity_goals" on activity_goals;
