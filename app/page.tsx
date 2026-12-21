@@ -3,7 +3,15 @@ import { listEntriesForYear } from "@/lib/actions/entries";
 import { listActivityGoals } from "@/lib/actions/activityGoals";
 import { listRewards } from "@/lib/actions/rewards";
 import { clearActiveProfile, getActiveProfileId, listProfiles } from "@/lib/actions/profiles";
-import { completedGoalsCount, computeMonthlyRecap, computeStreak, currentYear, profileAvatar } from "@/lib/calculations";
+import {
+  completedGoalsCount,
+  computeMonthlyRecap,
+  computeStreak,
+  currentYear,
+  profileAvatar,
+  progressPercent,
+  totalStepsWalked,
+} from "@/lib/calculations";
 import { GoalSetup } from "@/components/GoalSetup";
 import { ProgressDisplay } from "@/components/ProgressDisplay";
 import { AddStepsForm } from "@/components/AddStepsForm";
@@ -13,6 +21,7 @@ import { RewardsSection } from "@/components/RewardsSection";
 import { ConfettiOverlay } from "@/components/Confetti";
 import { ProfileSelector } from "@/components/ProfileSelector";
 import { MonthlyRecapCard } from "@/components/MonthlyRecap";
+import { ShareCard } from "@/components/ShareCard";
 
 export const dynamic = "force-dynamic";
 
@@ -111,6 +120,16 @@ export default async function Home() {
       ) : (
         <>
           <ProgressDisplay goal={goal} entries={entries} />
+          <ShareCard
+            profileName={activeProfile.name}
+            year={year}
+            walked={totalStepsWalked(entries)}
+            target={goal.target_steps}
+            pct={progressPercent(goal, entries)}
+            goalsCompleted={completedCount}
+            goalsTotal={activityGoals.length}
+            streak={streak}
+          />
           <GoalSetup profileId={activeProfile.id} year={year} currentTarget={goal.target_steps} compact />
           <h2 className="text-2xl font-semibold mt-2">📅 Historique</h2>
           <EntriesHistory entries={entries} />
