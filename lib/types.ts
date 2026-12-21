@@ -55,6 +55,9 @@ export interface Reward {
   id: string;
   profile_id: string;
   label: string;
-  threshold: number;
+  // Exactement l'un des deux : threshold (nombre d'objectifs complétés) ou
+  // activity_goal_id (défi précis à compléter pour la débloquer).
+  threshold: number | null;
+  activity_goal_id: string | null;
   created_at: string;
 }

@@ -103,7 +103,13 @@ export default async function Home() {
       )}
 
       <ActivityGoalsSection profileId={activeProfile.id} goals={activityGoals} streak={streak} />
-      <RewardsSection profileId={activeProfile.id} rewards={rewards} completedCount={completedCount} />
+      <RewardsSection
+        profileId={activeProfile.id}
+        profiles={profiles}
+        goals={activityGoals}
+        rewards={rewards}
+        completedCount={completedCount}
+      />
 
       {goal && <AddStepsForm profileId={activeProfile.id} year={year} />}
     </main>

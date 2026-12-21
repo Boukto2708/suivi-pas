@@ -2,29 +2,96 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { createReward, deleteReward } from "@/lib/actions/rewards";
+import { listActivityGoals } from "@/lib/actions/activityGoals";
 import { fireConfetti } from "@/components/Confetti";
-import type { Reward } from "@/lib/types";
+import type { ActivityGoal, Profile, Reward } from "@/lib/types";
 
-function AddRewardForm({ profileId }: { profileId: string }) {
+function rewardProgress(
+  reward: Reward,
+  goals: ActivityGoal[],
+  completedCount: number
+): { unlocked: boolean; pct: number; statusText: string } {
+  if (reward.activity_goal_id) {
+    const goal = goals.find((g) => g.id === reward.activity_goal_id);
+    const unlocked = !!goal?.completed_at;
+    if (unlocked) return { unlocked: true, pct: 100, statusText: "Débloquée !" };
+    if (goal?.program && goal.program.length > 0) {
+      const pct = Math.min(100, (goal.program_progress / goal.program.length) * 100);
+      return { unlocked: false, pct, statusText: `Liée à : ${goal.label}` };
+    }
+    return { unlocked: false, pct: 0, statusText: goal ? `Liée à : ${goal.label}` : "Objectif introuvable" };
+  }
+
+  const threshold = reward.threshold ?? 0;
+  const unlocked = completedCount >= threshold;
+  const pct = threshold > 0 ? Math.min(100, (completedCount / threshold) * 100) : 0;
+  return {
+    unlocked,
+    pct,
+    statusText: unlocked ? "Débloquée !" : `${completedCount} / ${threshold} objectifs complétés`,
+  };
+}
+
+function AddRewardForm({
+  profileId,
+  profiles,
+  goals,
+}: {
+  profileId: string;
+  profiles: Profile[];
+  goals: ActivityGoal[];
+}) {
   const [open, setOpen] = useState(false);
   const [label, setLabel] = useState("");
+  const [mode, setMode] = useState<"threshold" | "goal">("threshold");
   const [threshold, setThreshold] = useState("");
+  const [targetProfileId, setTargetProfileId] = useState(profileId);
+  const [targetGoals, setTargetGoals] = useState<ActivityGoal[]>(goals);
+  const [activityGoalId, setActivityGoalId] = useState("");
+  const [loadingGoals, setLoadingGoals] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const thresholdValue = Number(threshold);
-    if (label.trim() === "" || !Number.isFinite(thresholdValue) || thresholdValue <= 0) {
-      setError("Indique un libellé et un nombre d'objectifs valide.");
+  useEffect(() => {
+    if (!open) return;
+    if (targetProfileId === profileId) {
+      setTargetGoals(goals);
       return;
     }
+    setLoadingGoals(true);
+    listActivityGoals(targetProfileId)
+      .then((g) => setTargetGoals(g))
+      .finally(() => setLoadingGoals(false));
+  }, [open, targetProfileId, profileId, goals]);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (label.trim() === "") {
+      setError("Entre un libellé.");
+      return;
+    }
+    if (mode === "threshold") {
+      const t = Number(threshold);
+      if (!Number.isFinite(t) || t <= 0) {
+        setError("Entre un nombre d'objectifs valide.");
+        return;
+      }
+    } else if (!activityGoalId) {
+      setError("Choisis un objectif.");
+      return;
+    }
+
     setSaving(true);
     setError("");
     try {
-      await createReward(profileId, label, thresholdValue);
+      await createReward(
+        targetProfileId,
+        label,
+        mode === "threshold" ? { threshold: Number(threshold) } : { activityGoalId }
+      );
       setLabel("");
       setThreshold("");
+      setActivityGoalId("");
       setOpen(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erreur lors de l'ajout.");
@@ -46,6 +113,32 @@ function AddRewardForm({ profileId }: { profileId: string }) {
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3 rounded-xl border border-border bg-background p-4">
+      {profiles.length > 1 && (
+        <div className="flex flex-col gap-2">
+          <p className="text-lg text-muted">Pour qui ?</p>
+          <div className="flex gap-2 flex-wrap">
+            {profiles.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => {
+                  setTargetProfileId(p.id);
+                  setActivityGoalId("");
+                }}
+                className="rounded-xl px-4 py-2 text-lg font-medium border"
+                style={
+                  targetProfileId === p.id
+                    ? { background: "var(--accent)", color: "var(--accent-foreground)", borderColor: "var(--accent)" }
+                    : { borderColor: "var(--border)", color: "var(--muted)" }
+                }
+              >
+                {p.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <input
         type="text"
         placeholder="Ex: Un bon resto"
@@ -54,15 +147,51 @@ function AddRewardForm({ profileId }: { profileId: string }) {
         className="w-full rounded-xl border border-border bg-surface px-4 py-3 text-xl outline-none focus:border-accent"
         autoFocus
       />
-      <input
-        type="number"
-        inputMode="numeric"
-        min={1}
-        placeholder="Nombre d'objectifs complétés pour l'obtenir"
-        value={threshold}
-        onChange={(e) => setThreshold(e.target.value)}
-        className="w-full rounded-xl border border-border bg-surface px-4 py-3 text-xl outline-none focus:border-accent"
-      />
+
+      <div className="flex gap-2">
+        {(["threshold", "goal"] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            onClick={() => setMode(m)}
+            className="flex-1 rounded-xl px-4 py-3 text-lg font-medium border"
+            style={
+              mode === m
+                ? { background: "var(--accent)", color: "var(--accent-foreground)", borderColor: "var(--accent)" }
+                : { borderColor: "var(--border)", color: "var(--muted)" }
+            }
+          >
+            {m === "threshold" ? "Nombre d'objectifs" : "Objectif précis"}
+          </button>
+        ))}
+      </div>
+
+      {mode === "threshold" ? (
+        <input
+          type="number"
+          inputMode="numeric"
+          min={1}
+          placeholder="Nombre d'objectifs complétés pour l'obtenir"
+          value={threshold}
+          onChange={(e) => setThreshold(e.target.value)}
+          className="w-full rounded-xl border border-border bg-surface px-4 py-3 text-xl outline-none focus:border-accent"
+        />
+      ) : (
+        <select
+          value={activityGoalId}
+          onChange={(e) => setActivityGoalId(e.target.value)}
+          disabled={loadingGoals}
+          className="w-full rounded-xl border border-border bg-surface px-4 py-3 text-xl outline-none focus:border-accent disabled:opacity-60"
+        >
+          <option value="">{loadingGoals ? "Chargement..." : "Choisis un objectif"}</option>
+          {targetGoals.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.label}
+            </option>
+          ))}
+        </select>
+      )}
+
       {error && <p className="text-lg text-red-600">{error}</p>}
       <div className="flex gap-3">
         <button
@@ -86,10 +215,14 @@ function AddRewardForm({ profileId }: { profileId: string }) {
 
 export function RewardsSection({
   profileId,
+  profiles,
+  goals,
   rewards,
   completedCount,
 }: {
   profileId: string;
+  profiles: Profile[];
+  goals: ActivityGoal[];
   rewards: Reward[];
   completedCount: number;
 }) {
@@ -97,13 +230,15 @@ export function RewardsSection({
   const prevUnlockedIds = useRef<Set<string> | null>(null);
 
   useEffect(() => {
-    const nowUnlocked = new Set(rewards.filter((r) => completedCount >= r.threshold).map((r) => r.id));
+    const nowUnlocked = new Set(
+      rewards.filter((r) => rewardProgress(r, goals, completedCount).unlocked).map((r) => r.id)
+    );
     if (prevUnlockedIds.current !== null) {
       const newlyUnlocked = [...nowUnlocked].some((id) => !prevUnlockedIds.current!.has(id));
       if (newlyUnlocked) fireConfetti();
     }
     prevUnlockedIds.current = nowUnlocked;
-  }, [rewards, completedCount]);
+  }, [rewards, goals, completedCount]);
 
   function handleDelete(id: string) {
     if (!confirm("Supprimer cette récompense ?")) return;
@@ -121,8 +256,7 @@ export function RewardsSection({
       ) : (
         <ul className="flex flex-col gap-3">
           {rewards.map((reward) => {
-            const unlocked = completedCount >= reward.threshold;
-            const pct = Math.min(100, (completedCount / reward.threshold) * 100);
+            const { unlocked, pct, statusText } = rewardProgress(reward, goals, completedCount);
             return (
               <li
                 key={reward.id}
@@ -160,16 +294,14 @@ export function RewardsSection({
                     }}
                   />
                 </div>
-                <p className="text-lg text-muted">
-                  {unlocked ? "Débloquée !" : `${completedCount} / ${reward.threshold} objectifs complétés`}
-                </p>
+                <p className="text-lg text-muted">{statusText}</p>
               </li>
             );
           })}
         </ul>
       )}
 
-      <AddRewardForm profileId={profileId} />
+      <AddRewardForm profileId={profileId} profiles={profiles} goals={goals} />
     </div>
   );
 }

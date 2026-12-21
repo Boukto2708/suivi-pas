@@ -56,11 +56,19 @@ create table if not exists rewards (
   id uuid primary key default gen_random_uuid(),
   profile_id uuid not null references profiles(id) on delete cascade,
   label text not null,
-  threshold integer not null check (threshold > 0),
-  created_at timestamptz not null default now()
+  -- Une récompense se débloque soit à un nombre d'objectifs complétés (threshold),
+  -- soit à la complétion d'un défi précis (activity_goal_id) — jamais les deux.
+  threshold integer check (threshold > 0),
+  activity_goal_id uuid references activity_goals(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  constraint rewards_exactly_one_trigger check (
+    (threshold is not null and activity_goal_id is null) or
+    (threshold is null and activity_goal_id is not null)
+  )
 );
 
 create index if not exists rewards_profile_idx on rewards (profile_id);
+create index if not exists rewards_activity_goal_idx on rewards (activity_goal_id);
 
 -- Pas d'authentification (app privée, usage familial) : accès ouvert via la clé anon,
 -- la séparation des données entre profils est gérée côté application (profile_id).

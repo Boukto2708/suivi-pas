@@ -10,23 +10,34 @@ export async function listRewards(profileId: string): Promise<Reward[]> {
     .from("rewards")
     .select("*")
     .eq("profile_id", profileId)
-    .order("threshold", { ascending: true });
+    .order("created_at", { ascending: true });
   if (error) throw new Error(error.message);
   return data ?? [];
 }
 
-export async function createReward(profileId: string, label: string, threshold: number) {
+export type RewardTrigger = { threshold: number } | { activityGoalId: string };
+
+export async function createReward(profileId: string, label: string, trigger: RewardTrigger) {
   const cleanLabel = label.trim();
   if (cleanLabel === "") throw new Error("Le libellé est requis.");
-  if (!Number.isFinite(threshold) || threshold <= 0) {
-    throw new Error("Le seuil doit être un nombre positif.");
-  }
 
   const supabase = createServerSupabaseClient();
-  const { error } = await supabase
-    .from("rewards")
-    .insert({ profile_id: profileId, label: cleanLabel, threshold: Math.round(threshold) });
-  if (error) throw new Error(error.message);
+
+  if ("threshold" in trigger) {
+    if (!Number.isFinite(trigger.threshold) || trigger.threshold <= 0) {
+      throw new Error("Le seuil doit être un nombre positif.");
+    }
+    const { error } = await supabase
+      .from("rewards")
+      .insert({ profile_id: profileId, label: cleanLabel, threshold: Math.round(trigger.threshold) });
+    if (error) throw new Error(error.message);
+  } else {
+    if (!trigger.activityGoalId) throw new Error("Choisis un objectif.");
+    const { error } = await supabase
+      .from("rewards")
+      .insert({ profile_id: profileId, label: cleanLabel, activity_goal_id: trigger.activityGoalId });
+    if (error) throw new Error(error.message);
+  }
 
   revalidatePath("/");
 }
