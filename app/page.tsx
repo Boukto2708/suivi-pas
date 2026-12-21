@@ -38,11 +38,18 @@ export default async function Home() {
   }
 
   const year = currentYear();
-  const [goal, entries, activityGoals, rewards] = await Promise.all([
+  const nextYear = year + 1;
+  const now = new Date();
+  // Dernière quinzaine de décembre : on laisse préparer l'objectif de l'année
+  // suivante en avance, sans attendre le 1er janvier.
+  const isPreparingNextYear = now.getMonth() === 11 && now.getDate() >= 20;
+
+  const [goal, entries, activityGoals, rewards, nextYearGoal] = await Promise.all([
     getGoalForYear(activeProfile.id, year),
     listEntriesForYear(activeProfile.id, year),
     listActivityGoals(activeProfile.id),
     listRewards(activeProfile.id),
+    isPreparingNextYear ? getGoalForYear(activeProfile.id, nextYear) : Promise.resolve(null),
   ]);
   const streak = computeStreak(activityGoals);
   const completedCount = completedGoalsCount(activityGoals);
@@ -67,6 +74,22 @@ export default async function Home() {
           Bastide summerbody
         </span>
       </h1>
+
+      {isPreparingNextYear && (
+        <div className="w-full rounded-2xl border border-border bg-surface p-6 flex flex-col gap-4">
+          <h2 className="text-2xl font-semibold">🎄 Objectif {nextYear}</h2>
+          {!nextYearGoal ? (
+            <GoalSetup profileId={activeProfile.id} year={nextYear} />
+          ) : (
+            <GoalSetup
+              profileId={activeProfile.id}
+              year={nextYear}
+              currentTarget={nextYearGoal.target_steps}
+              compact
+            />
+          )}
+        </div>
+      )}
 
       {!goal ? (
         <GoalSetup profileId={activeProfile.id} year={year} />

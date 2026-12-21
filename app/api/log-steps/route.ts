@@ -4,9 +4,6 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const EMBEDDED_DATE_PATTERN = /(\d{4}-\d{2}-\d{2})/;
-// Profil par défaut si le raccourci iOS n'envoie pas de champ "profile" — garde l'automatisation
-// déjà configurée sur le téléphone de Papa fonctionnelle sans qu'il ait à la retoucher.
-const DEFAULT_PROFILE_NAME = "Papa";
 
 function isAuthorized(request: NextRequest): boolean {
   const secret = process.env.STEPS_SYNC_SECRET;
@@ -66,8 +63,13 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const profileName =
-    typeof rawProfile === "string" && rawProfile.trim() !== "" ? rawProfile.trim() : DEFAULT_PROFILE_NAME;
+  if (typeof rawProfile !== "string" || rawProfile.trim() === "") {
+    return NextResponse.json(
+      { error: "Le champ \"profile\" est requis (le prénom exact du profil)." },
+      { status: 400 }
+    );
+  }
+  const profileName = rawProfile.trim();
 
   const year = Number(date.slice(0, 4));
   const roundedSteps = Math.round(stepsValue);
