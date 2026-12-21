@@ -50,7 +50,7 @@ export default async function Home() {
             className="bg-clip-text text-transparent"
             style={{ backgroundImage: "linear-gradient(90deg, var(--accent), var(--course))" }}
           >
-            Bastide summerbody
+            Move or Die
           </span>
         </h1>
         <ProfileSelector profiles={profiles} stats={stats} />
@@ -95,7 +95,7 @@ export default async function Home() {
           className="bg-clip-text text-transparent"
           style={{ backgroundImage: "linear-gradient(90deg, var(--accent), var(--course))" }}
         >
-          Bastide summerbody
+          Move or Die
         </span>
       </h1>
 

@@ -1,6 +1,6 @@
 {
-  "name": "Bastide summerbody",
-  "short_name": "Bastide summerbody",
+  "name": "Move or Die",
+  "short_name": "Move or Die",
   "description": "Suivi du nombre de pas sur l'année",
   "start_url": "/",
   "display": "standalone",

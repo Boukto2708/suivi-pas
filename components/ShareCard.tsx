@@ -58,7 +58,7 @@ function drawCard(canvas: HTMLCanvasElement, props: ShareCardProps) {
   // Titre app
   ctx.fillStyle = muted;
   ctx.font = `44px ${fontStack}`;
-  ctx.fillText("🏃 Bastide summerbody", size / 2, y);
+  ctx.fillText("🏃 Move or Die", size / 2, y);
 
   y += 110;
   ctx.fillStyle = foreground;
@@ -175,10 +175,10 @@ export function ShareCard(props: ShareCardProps) {
       const blob: Blob | null = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
       if (!blob) throw new Error("Impossible de générer l'image.");
 
-      const file = new File([blob], `bastide-summerbody-${props.year}.png`, { type: "image/png" });
+      const file = new File([blob], `move-or-die-${props.year}.png`, { type: "image/png" });
 
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: "Mes stats Bastide summerbody" });
+        await navigator.share({ files: [file], title: "Mes stats Move or Die" });
       } else {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
