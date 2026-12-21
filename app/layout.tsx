@@ -16,6 +16,10 @@ export const metadata: Metadata = {
   title: "Move or Die",
   description: "Suivi du nombre de pas sur l'année",
   manifest: "/manifest.json",
+  icons: {
+    icon: "/icon-512.png",
+    apple: "/icon-192.png",
+  },
 };
 
 export const viewport: Viewport = {
