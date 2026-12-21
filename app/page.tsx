@@ -22,7 +22,6 @@ import { ConfettiOverlay } from "@/components/Confetti";
 import { ProfileSelector } from "@/components/ProfileSelector";
 import { MonthlyRecapCard } from "@/components/MonthlyRecap";
 import { ShareCard } from "@/components/ShareCard";
-import { SuggestionBanner } from "@/components/SuggestionBanner";
 
 export const dynamic = "force-dynamic";
 
@@ -76,9 +75,6 @@ export default async function Home() {
   const streak = computeStreak(activityGoals);
   const completedCount = completedGoalsCount(activityGoals);
   const monthlyRecap = computeMonthlyRecap(entries, activityGoals, now);
-  const pendingSuggestionGoal = activeProfile.pending_suggestion_goal_id
-    ? activityGoals.find((g) => g.id === activeProfile.pending_suggestion_goal_id)
-    : undefined;
 
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8">
@@ -102,14 +98,6 @@ export default async function Home() {
           Bastide summerbody
         </span>
       </h1>
-
-      {pendingSuggestionGoal && (
-        <SuggestionBanner
-          profileId={activeProfile.id}
-          goalId={pendingSuggestionGoal.id}
-          goalLabel={pendingSuggestionGoal.label}
-        />
-      )}
 
       {isPreparingNextYear && (
         <div className="w-full rounded-2xl border border-border bg-surface p-6 flex flex-col gap-4">

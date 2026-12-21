@@ -3,7 +3,6 @@
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { setActivityGoalCompleted } from "@/lib/actions/activityGoals";
 import type { Profile } from "@/lib/types";
 
 const COOKIE_NAME = "profile_id";
@@ -46,32 +45,5 @@ export async function setActiveProfile(profileId: string) {
 export async function clearActiveProfile() {
   const cookieStore = await cookies();
   cookieStore.delete(COOKIE_NAME);
-  revalidatePath("/");
-}
-
-/** Confirme la suggestion détectée via Santé : marque le défi comme fait et efface la
- * suggestion. La sortie détectée couvre toute la distance, donc on complète directement
- * sans repasser par la progression séance par séance. */
-export async function acceptSuggestion(profileId: string, goalId: string) {
-  await setActivityGoalCompleted(goalId, true);
-
-  const supabase = createServerSupabaseClient();
-  const { error } = await supabase
-    .from("profiles")
-    .update({ pending_suggestion_goal_id: null })
-    .eq("id", profileId);
-  if (error) throw new Error(error.message);
-
-  revalidatePath("/");
-}
-
-export async function dismissSuggestion(profileId: string) {
-  const supabase = createServerSupabaseClient();
-  const { error } = await supabase
-    .from("profiles")
-    .update({ pending_suggestion_goal_id: null })
-    .eq("id", profileId);
-  if (error) throw new Error(error.message);
-
   revalidatePath("/");
 }

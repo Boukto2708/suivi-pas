@@ -70,11 +70,6 @@ create table if not exists rewards (
 create index if not exists rewards_profile_idx on rewards (profile_id);
 create index if not exists rewards_activity_goal_idx on rewards (activity_goal_id);
 
--- Défi suggéré après détection d'une sortie Santé de distance proche d'un objectif en
--- attente (ajouté après activity_goals pour la référence). À confirmer ou ignorer côté UI.
-alter table profiles add column if not exists pending_suggestion_goal_id uuid
-  references activity_goals(id) on delete set null;
-
 -- Pas d'authentification (app privée, usage familial) : accès ouvert via la clé anon,
 -- la séparation des données entre profils est gérée côté application (profile_id).
 alter table profiles enable row level security;

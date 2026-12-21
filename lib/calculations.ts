@@ -1,4 +1,4 @@
-import type { ActivityGoal, ActivityType, StepEntry, StepGoal } from "./types";
+import type { ActivityGoal, StepEntry, StepGoal } from "./types";
 
 function utcMidnight(year: number, monthIndex: number, day: number): Date {
   return new Date(Date.UTC(year, monthIndex, day));
@@ -58,37 +58,6 @@ export function computeMonthlyRecap(
   }).length;
 
   return { stepsWalked, goalsCompleted };
-}
-
-function extractKmFromLabel(label: string): number | null {
-  const match = label.match(/(\d+(?:[.,]\d+)?)\s*km/i);
-  if (!match) return null;
-  return parseFloat(match[1].replace(",", "."));
-}
-
-/** Associe une sortie Santé (type + distance) à l'objectif en attente le plus proche,
- * dans une tolérance de 15 % (minimum 500 m) — pour suggérer de le cocher automatiquement
- * plutôt que de le faire sans confirmation. */
-export function findMatchingGoalForWorkout(
-  goals: ActivityGoal[],
-  type: ActivityType,
-  distanceKm: number
-): ActivityGoal | null {
-  let best: { goal: ActivityGoal; diff: number } | null = null;
-
-  for (const goal of goals) {
-    if (goal.type !== type || goal.completed_at !== null) continue;
-    const km = extractKmFromLabel(goal.label);
-    if (km === null) continue;
-
-    const diff = Math.abs(km - distanceKm);
-    const tolerance = Math.max(0.5, km * 0.15);
-    if (diff <= tolerance && (!best || diff < best.diff)) {
-      best = { goal, diff };
-    }
-  }
-
-  return best?.goal ?? null;
 }
 
 const AVATAR_POOL = ["🏃", "🚶", "🚴", "⭐", "🔥", "💪", "🏆", "🎯", "🌟", "⚡"];

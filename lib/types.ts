@@ -1,9 +1,6 @@
 export interface Profile {
   id: string;
   name: string;
-  // Défi suggéré automatiquement après détection d'une sortie dans Santé
-  // (distance proche d'un objectif en attente) — à confirmer ou ignorer.
-  pending_suggestion_goal_id: string | null;
   created_at: string;
 }
 
