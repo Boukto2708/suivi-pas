@@ -3,25 +3,14 @@ import { listEntriesForYear } from "@/lib/actions/entries";
 import { listActivityGoals } from "@/lib/actions/activityGoals";
 import { listRewards } from "@/lib/actions/rewards";
 import { clearActiveProfile, getActiveProfileId, listProfiles } from "@/lib/actions/profiles";
-import {
-  completedGoalsCount,
-  computeMonthlyRecap,
-  computeStreak,
-  currentYear,
-  profileAvatar,
-  progressPercent,
-  totalStepsWalked,
-} from "@/lib/calculations";
+import { completedGoalsCount, computeMonthlyRecap, computeStreak, currentYear, profileAvatar } from "@/lib/calculations";
 import { GoalSetup } from "@/components/GoalSetup";
-import { ProgressDisplay } from "@/components/ProgressDisplay";
+import { StepsDashboard } from "@/components/StepsDashboard";
 import { AddStepsForm } from "@/components/AddStepsForm";
-import { EntriesHistory } from "@/components/EntriesHistory";
 import { ActivityGoalsSection } from "@/components/ActivityGoalsSection";
 import { RewardsSection } from "@/components/RewardsSection";
 import { ConfettiOverlay } from "@/components/Confetti";
 import { ProfileSelector } from "@/components/ProfileSelector";
-import { MonthlyRecapCard } from "@/components/MonthlyRecap";
-import { ShareCard } from "@/components/ShareCard";
 import { AppTabs } from "@/components/AppTabs";
 
 export const dynamic = "force-dynamic";
@@ -125,21 +114,16 @@ export default async function Home() {
         <GoalSetup profileId={activeProfile.id} year={year} />
       ) : (
         <>
-          <ProgressDisplay goal={goal} entries={entries} />
-          <ShareCard
+          <StepsDashboard
+            profileId={activeProfile.id}
             profileName={activeProfile.name}
-            year={year}
-            walked={totalStepsWalked(entries)}
-            target={goal.target_steps}
-            pct={progressPercent(goal, entries)}
+            goal={goal}
+            entries={entries}
+            monthlyRecap={monthlyRecap}
+            streak={streak}
             goalsCompleted={completedCount}
             goalsTotal={activityGoals.length}
-            streak={streak}
           />
-          <GoalSetup profileId={activeProfile.id} year={year} currentTarget={goal.target_steps} compact />
-          <MonthlyRecapCard recap={monthlyRecap} now={now} />
-          <h2 className="text-2xl font-semibold mt-2">📅 Historique</h2>
-          <EntriesHistory entries={entries} />
           <AddStepsForm profileId={activeProfile.id} year={year} />
         </>
       )}

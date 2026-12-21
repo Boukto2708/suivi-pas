@@ -41,11 +41,3 @@ export async function addStepEntry(
 
   revalidatePath("/");
 }
-
-export async function deleteStepEntry(id: string) {
-  const supabase = createServerSupabaseClient();
-  const { error } = await supabase.from("step_entries").delete().eq("id", id);
-  if (error) throw new Error(error.message);
-
-  revalidatePath("/");
-}
