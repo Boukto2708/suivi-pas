@@ -22,8 +22,35 @@ import { ConfettiOverlay } from "@/components/Confetti";
 import { ProfileSelector } from "@/components/ProfileSelector";
 import { MonthlyRecapCard } from "@/components/MonthlyRecap";
 import { ShareCard } from "@/components/ShareCard";
+import { AppTabs } from "@/components/AppTabs";
 
 export const dynamic = "force-dynamic";
+
+function AppHeader({ name }: { name: string }) {
+  return (
+    <>
+      <div className="flex items-center justify-between">
+        <span className="text-lg text-muted">
+          {profileAvatar(name)} {name}
+        </span>
+        <form action={clearActiveProfile}>
+          <button type="submit" className="text-lg text-muted underline underline-offset-4">
+            Changer de profil
+          </button>
+        </form>
+      </div>
+      <h1 className="text-center text-4xl font-bold">
+        🏃{" "}
+        <span
+          className="bg-clip-text text-transparent"
+          style={{ backgroundImage: "linear-gradient(90deg, var(--accent), var(--course))" }}
+        >
+          Move or Die
+        </span>
+      </h1>
+    </>
+  );
+}
 
 export default async function Home() {
   const profiles = await listProfiles();
@@ -76,29 +103,8 @@ export default async function Home() {
   const completedCount = completedGoalsCount(activityGoals);
   const monthlyRecap = computeMonthlyRecap(entries, activityGoals, now);
 
-  return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8">
-      <ConfettiOverlay />
-      <div className="flex items-center justify-between">
-        <span className="text-lg text-muted">
-          {profileAvatar(activeProfile.name)} {activeProfile.name}
-        </span>
-        <form action={clearActiveProfile}>
-          <button type="submit" className="text-lg text-muted underline underline-offset-4">
-            Changer de profil
-          </button>
-        </form>
-      </div>
-      <h1 className="text-center text-4xl font-bold">
-        🏃{" "}
-        <span
-          className="bg-clip-text text-transparent"
-          style={{ backgroundImage: "linear-gradient(90deg, var(--accent), var(--course))" }}
-        >
-          Move or Die
-        </span>
-      </h1>
-
+  const pasContent = (
+    <>
       {isPreparingNextYear && (
         <div className="w-full rounded-2xl border border-border bg-surface p-6 flex flex-col gap-4">
           <h2 className="text-2xl font-semibold">🎄 Objectif {nextYear}</h2>
@@ -131,28 +137,39 @@ export default async function Home() {
             streak={streak}
           />
           <GoalSetup profileId={activeProfile.id} year={year} currentTarget={goal.target_steps} compact />
+          <MonthlyRecapCard recap={monthlyRecap} now={now} />
           <h2 className="text-2xl font-semibold mt-2">📅 Historique</h2>
           <EntriesHistory entries={entries} />
+          <AddStepsForm profileId={activeProfile.id} year={year} />
         </>
       )}
+    </>
+  );
 
-      <MonthlyRecapCard recap={monthlyRecap} now={now} />
+  const defisContent = (
+    <ActivityGoalsSection
+      profileId={activeProfile.id}
+      goals={activityGoals}
+      rewards={rewards}
+      streak={streak}
+    />
+  );
 
-      <ActivityGoalsSection
-        profileId={activeProfile.id}
-        goals={activityGoals}
-        rewards={rewards}
-        streak={streak}
-      />
-      <RewardsSection
-        profileId={activeProfile.id}
-        profiles={profiles}
-        goals={activityGoals}
-        rewards={rewards}
-        completedCount={completedCount}
-      />
+  const recompensesContent = (
+    <RewardsSection
+      profileId={activeProfile.id}
+      profiles={profiles}
+      goals={activityGoals}
+      rewards={rewards}
+      completedCount={completedCount}
+    />
+  );
 
-      {goal && <AddStepsForm profileId={activeProfile.id} year={year} />}
+  return (
+    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8">
+      <ConfettiOverlay />
+      <AppHeader name={activeProfile.name} />
+      <AppTabs pas={pasContent} defis={defisContent} recompenses={recompensesContent} />
     </main>
   );
 }
