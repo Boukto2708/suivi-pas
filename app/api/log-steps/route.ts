@@ -65,7 +65,11 @@ export async function POST(request: NextRequest) {
 
   if (typeof rawProfile !== "string" || rawProfile.trim() === "") {
     return NextResponse.json(
-      { error: "Le champ \"profile\" est requis (le prénom exact du profil)." },
+      {
+        error: "Le champ \"profile\" est requis (le prénom exact du profil).",
+        received: rawProfile ?? null,
+        bodyKeys: Object.keys(body as Record<string, unknown>),
+      },
       { status: 400 }
     );
   }
