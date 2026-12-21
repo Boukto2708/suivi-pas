@@ -2,9 +2,22 @@
 
 import { useState, useTransition } from "react";
 import { createProfile, setActiveProfile } from "@/lib/actions/profiles";
+import { profileAvatar } from "@/lib/calculations";
 import type { Profile } from "@/lib/types";
 
-export function ProfileSelector({ profiles }: { profiles: Profile[] }) {
+export interface ProfileStat {
+  streak: number;
+  completed: number;
+  total: number;
+}
+
+export function ProfileSelector({
+  profiles,
+  stats,
+}: {
+  profiles: Profile[];
+  stats: Record<string, ProfileStat>;
+}) {
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
@@ -38,16 +51,27 @@ export function ProfileSelector({ profiles }: { profiles: Profile[] }) {
       <h2 className="text-2xl font-semibold text-center">Qui es-tu ?</h2>
 
       <div className="flex flex-col gap-3">
-        {profiles.map((profile) => (
-          <button
-            key={profile.id}
-            onClick={() => choose(profile.id)}
-            disabled={isPending}
-            className="w-full rounded-xl bg-accent px-6 py-5 text-2xl font-semibold text-accent-foreground disabled:opacity-60"
-          >
-            {profile.name}
-          </button>
-        ))}
+        {profiles.map((profile) => {
+          const stat = stats[profile.id];
+          return (
+            <button
+              key={profile.id}
+              onClick={() => choose(profile.id)}
+              disabled={isPending}
+              className="w-full rounded-xl bg-accent px-6 py-4 text-left disabled:opacity-60"
+            >
+              <p className="text-2xl font-semibold text-accent-foreground">
+                {profileAvatar(profile.name)} {profile.name}
+              </p>
+              {stat && (
+                <p className="text-lg text-accent-foreground opacity-90">
+                  {stat.completed}/{stat.total} défis
+                  {stat.streak > 0 ? ` — 🔥 ${stat.streak} ${stat.streak > 1 ? "jours" : "jour"}` : ""}
+                </p>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {!creating ? (

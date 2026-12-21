@@ -32,6 +32,74 @@ function rewardProgress(
   };
 }
 
+function RewardItem({
+  reward,
+  goals,
+  completedCount,
+  isPending,
+  onDelete,
+}: {
+  reward: Reward;
+  goals: ActivityGoal[];
+  completedCount: number;
+  isPending: boolean;
+  onDelete: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const { unlocked, pct, statusText } = rewardProgress(reward, goals, completedCount);
+
+  return (
+    <li
+      className="rounded-xl border overflow-hidden"
+      style={
+        unlocked
+          ? {
+              borderColor: "var(--amber)",
+              background: "linear-gradient(135deg, color-mix(in srgb, var(--amber) 18%, transparent), color-mix(in srgb, var(--amber-soft) 18%, transparent))",
+            }
+          : { borderColor: "var(--border)" }
+      }
+    >
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left"
+      >
+        <p className="text-xl font-semibold">
+          {unlocked ? "🏆 " : ""}
+          {reward.label}
+        </p>
+        <span className="shrink-0 text-muted text-xl">{open ? "▲" : "▼"}</span>
+      </button>
+
+      {open && (
+        <div className="px-5 pb-4 flex flex-col gap-2">
+          <div className="h-3 w-full overflow-hidden rounded-full bg-border">
+            <div
+              className="h-full rounded-full transition-all"
+              style={{
+                width: `${pct}%`,
+                background: unlocked
+                  ? "linear-gradient(90deg, var(--amber), var(--amber-soft))"
+                  : "linear-gradient(90deg, var(--course), var(--accent))",
+              }}
+            />
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-lg text-muted">{statusText}</p>
+            <button
+              onClick={onDelete}
+              disabled={isPending}
+              className="shrink-0 text-lg text-red-600 disabled:opacity-60"
+            >
+              Suppr.
+            </button>
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
 function AddRewardForm({
   profileId,
   profiles,
@@ -255,49 +323,16 @@ export function RewardsSection({
         <p className="text-lg text-muted text-center py-2">Aucune récompense définie pour l&apos;instant.</p>
       ) : (
         <ul className="flex flex-col gap-3">
-          {rewards.map((reward) => {
-            const { unlocked, pct, statusText } = rewardProgress(reward, goals, completedCount);
-            return (
-              <li
-                key={reward.id}
-                className="rounded-xl border px-5 py-4 flex flex-col gap-2"
-                style={
-                  unlocked
-                    ? {
-                        borderColor: "var(--amber)",
-                        background: "linear-gradient(135deg, color-mix(in srgb, var(--amber) 18%, transparent), color-mix(in srgb, var(--amber-soft) 18%, transparent))",
-                      }
-                    : undefined
-                }
-              >
-                <div className="flex items-center justify-between gap-4">
-                  <p className="text-xl font-semibold">
-                    {unlocked ? "🏆 " : ""}
-                    {reward.label}
-                  </p>
-                  <button
-                    onClick={() => handleDelete(reward.id)}
-                    disabled={isPending}
-                    className="shrink-0 text-lg text-red-600 disabled:opacity-60"
-                  >
-                    Suppr.
-                  </button>
-                </div>
-                <div className="h-3 w-full overflow-hidden rounded-full bg-border">
-                  <div
-                    className="h-full rounded-full transition-all"
-                    style={{
-                      width: `${pct}%`,
-                      background: unlocked
-                        ? "linear-gradient(90deg, var(--amber), var(--amber-soft))"
-                        : "linear-gradient(90deg, var(--course), var(--accent))",
-                    }}
-                  />
-                </div>
-                <p className="text-lg text-muted">{statusText}</p>
-              </li>
-            );
-          })}
+          {rewards.map((reward) => (
+            <RewardItem
+              key={reward.id}
+              reward={reward}
+              goals={goals}
+              completedCount={completedCount}
+              isPending={isPending}
+              onDelete={() => handleDelete(reward.id)}
+            />
+          ))}
         </ul>
       )}
 

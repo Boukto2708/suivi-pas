@@ -8,7 +8,7 @@ import {
   setActivityGoalCompleted,
 } from "@/lib/actions/activityGoals";
 import { fireConfetti } from "@/components/Confetti";
-import { ACTIVITY_TYPE_LABELS, type ActivityGoal, type ActivityType } from "@/lib/types";
+import { ACTIVITY_TYPE_LABELS, type ActivityGoal, type ActivityType, type Reward } from "@/lib/types";
 
 type FilterValue = "tous" | ActivityType;
 
@@ -36,11 +36,13 @@ function TypeBadge({ type }: { type: ActivityType }) {
 
 function PendingGoalItem({
   goal,
+  hasReward,
   isPending,
   onComplete,
   onCompleteSession,
 }: {
   goal: ActivityGoal;
+  hasReward: boolean;
   isPending: boolean;
   onComplete: () => void;
   onCompleteSession: () => void;
@@ -55,7 +57,10 @@ function PendingGoalItem({
         onClick={() => setOpen((v) => !v)}
         className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left"
       >
-        <p className="text-xl font-semibold">{goal.label}</p>
+        <p className="text-xl font-semibold">
+          {goal.label}
+          {hasReward && <span className="ml-2" title="Débloque une récompense">🎁</span>}
+        </p>
         <span className="shrink-0 text-muted text-xl">{open ? "▲" : "▼"}</span>
       </button>
 
@@ -229,14 +234,17 @@ const FILTERS: { value: FilterValue; label: string }[] = [
 export function ActivityGoalsSection({
   profileId,
   goals,
+  rewards,
   streak,
 }: {
   profileId: string;
   goals: ActivityGoal[];
+  rewards: Reward[];
   streak: number;
 }) {
   const [isPending, startTransition] = useTransition();
   const [filter, setFilter] = useState<FilterValue>("tous");
+  const goalsWithReward = new Set(rewards.filter((r) => r.activity_goal_id).map((r) => r.activity_goal_id));
 
   const totalCount = goals.length;
   const totalCompleted = goals.filter((g) => g.completed_at !== null).length;
@@ -320,6 +328,7 @@ export function ActivityGoalsSection({
             <PendingGoalItem
               key={goal.id}
               goal={goal}
+              hasReward={goalsWithReward.has(goal.id)}
               isPending={isPending}
               onComplete={() => toggle(goal.id, true)}
               onCompleteSession={() => completeSession(goal)}

@@ -3,7 +3,7 @@ import { listEntriesForYear } from "@/lib/actions/entries";
 import { listActivityGoals } from "@/lib/actions/activityGoals";
 import { listRewards } from "@/lib/actions/rewards";
 import { clearActiveProfile, getActiveProfileId, listProfiles } from "@/lib/actions/profiles";
-import { completedGoalsCount, computeStreak, currentYear } from "@/lib/calculations";
+import { completedGoalsCount, computeMonthlyRecap, computeStreak, currentYear, profileAvatar } from "@/lib/calculations";
 import { GoalSetup } from "@/components/GoalSetup";
 import { ProgressDisplay } from "@/components/ProgressDisplay";
 import { AddStepsForm } from "@/components/AddStepsForm";
@@ -12,6 +12,7 @@ import { ActivityGoalsSection } from "@/components/ActivityGoalsSection";
 import { RewardsSection } from "@/components/RewardsSection";
 import { ConfettiOverlay } from "@/components/Confetti";
 import { ProfileSelector } from "@/components/ProfileSelector";
+import { MonthlyRecapCard } from "@/components/MonthlyRecap";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,17 @@ export default async function Home() {
   const activeProfile = profiles.find((p) => p.id === activeProfileId);
 
   if (!activeProfile) {
+    const statsEntries = await Promise.all(
+      profiles.map(async (p) => {
+        const goals = await listActivityGoals(p.id);
+        return [
+          p.id,
+          { streak: computeStreak(goals), completed: completedGoalsCount(goals), total: goals.length },
+        ] as const;
+      })
+    );
+    const stats = Object.fromEntries(statsEntries);
+
     return (
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8">
         <h1 className="text-center text-4xl font-bold">
@@ -32,7 +44,7 @@ export default async function Home() {
             Bastide summerbody
           </span>
         </h1>
-        <ProfileSelector profiles={profiles} />
+        <ProfileSelector profiles={profiles} stats={stats} />
       </main>
     );
   }
@@ -53,12 +65,15 @@ export default async function Home() {
   ]);
   const streak = computeStreak(activityGoals);
   const completedCount = completedGoalsCount(activityGoals);
+  const monthlyRecap = computeMonthlyRecap(entries, activityGoals, now);
 
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8">
       <ConfettiOverlay />
       <div className="flex items-center justify-between">
-        <span className="text-lg text-muted">{activeProfile.name}</span>
+        <span className="text-lg text-muted">
+          {profileAvatar(activeProfile.name)} {activeProfile.name}
+        </span>
         <form action={clearActiveProfile}>
           <button type="submit" className="text-lg text-muted underline underline-offset-4">
             Changer de profil
@@ -102,7 +117,14 @@ export default async function Home() {
         </>
       )}
 
-      <ActivityGoalsSection profileId={activeProfile.id} goals={activityGoals} streak={streak} />
+      <MonthlyRecapCard recap={monthlyRecap} now={now} />
+
+      <ActivityGoalsSection
+        profileId={activeProfile.id}
+        goals={activityGoals}
+        rewards={rewards}
+        streak={streak}
+      />
       <RewardsSection
         profileId={activeProfile.id}
         profiles={profiles}
