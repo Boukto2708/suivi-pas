@@ -11,7 +11,14 @@ import {
 import { activeDaysThisWeek } from "@/lib/calculations";
 import { fireConfetti } from "@/components/Confetti";
 import { WeeklyRegularity } from "@/components/WeeklyRegularity";
-import { ACTIVITY_TYPE_LABELS, type ActivityGoal, type ActivityType, type Reward, type StepEntry } from "@/lib/types";
+import {
+  ACTIVITY_TYPE_LABELS,
+  type ActivityGoal,
+  type ActivityType,
+  type Profile,
+  type Reward,
+  type StepEntry,
+} from "@/lib/types";
 
 type FilterValue = "tous" | ActivityType;
 
@@ -229,10 +236,11 @@ function PendingGoalItem({
   );
 }
 
-function AddGoalForm({ profileId }: { profileId: string }) {
+function AddGoalForm({ profileId, profiles }: { profileId: string; profiles: Profile[] }) {
   const [open, setOpen] = useState(false);
   const [label, setLabel] = useState("");
   const [type, setType] = useState<ActivityType>("course");
+  const [targetProfileId, setTargetProfileId] = useState(profileId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -245,7 +253,7 @@ function AddGoalForm({ profileId }: { profileId: string }) {
     setSaving(true);
     setError("");
     try {
-      await createActivityGoal(profileId, label, type);
+      await createActivityGoal(targetProfileId, label, type);
       setLabel("");
       setOpen(false);
     } catch (err) {
@@ -268,6 +276,29 @@ function AddGoalForm({ profileId }: { profileId: string }) {
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3 rounded-xl border border-border bg-background p-4">
+      {profiles.length > 1 && (
+        <div className="flex flex-col gap-2">
+          <p className="text-lg text-muted">Pour qui ?</p>
+          <div className="flex gap-2 flex-wrap">
+            {profiles.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setTargetProfileId(p.id)}
+                className="rounded-xl px-4 py-2 text-lg font-medium border"
+                style={
+                  targetProfileId === p.id
+                    ? { background: "var(--accent)", color: "var(--accent-foreground)", borderColor: "var(--accent)" }
+                    : { borderColor: "var(--border)", color: "var(--muted)" }
+                }
+              >
+                {p.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <input
         type="text"
         placeholder="Ex: Courir 20 minutes"
@@ -327,6 +358,7 @@ const FILTERS: { value: FilterValue; label: string }[] = [
 
 export function ActivityGoalsSection({
   profileId,
+  profiles,
   goals,
   rewards,
   streak,
@@ -334,6 +366,7 @@ export function ActivityGoalsSection({
   weeklyTarget,
 }: {
   profileId: string;
+  profiles: Profile[];
   goals: ActivityGoal[];
   rewards: Reward[];
   streak: number;
@@ -479,7 +512,7 @@ export function ActivityGoalsSection({
         </details>
       )}
 
-      <AddGoalForm profileId={profileId} />
+      <AddGoalForm profileId={profileId} profiles={profiles} />
     </div>
   );
 }

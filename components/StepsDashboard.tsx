@@ -12,7 +12,6 @@ import {
 import { CompletedGoalsThisMonth } from "@/components/CompletedGoalsThisMonth";
 import { GoalSetup } from "@/components/GoalSetup";
 import { PersonalRecords } from "@/components/PersonalRecords";
-import { ShareCard } from "@/components/ShareCard";
 import { StepsBreakdown } from "@/components/StepsBreakdown";
 import type { ActivityGoal, StepEntry, StepGoal } from "@/lib/types";
 
@@ -76,26 +75,20 @@ function StatTile({
 
 export function StepsDashboard({
   profileId,
-  profileName,
   goal,
   entries,
   allEntries,
   goals,
   monthlyRecap,
   streak,
-  goalsCompleted,
-  goalsTotal,
 }: {
   profileId: string;
-  profileName: string;
   goal: StepGoal;
   entries: StepEntry[];
   allEntries: StepEntry[];
   goals: ActivityGoal[];
   monthlyRecap: MonthlyRecap;
   streak: number;
-  goalsCompleted: number;
-  goalsTotal: number;
 }) {
   const [breakdown, setBreakdown] = useState<"year" | "month" | null>(null);
   const [showCompletedGoals, setShowCompletedGoals] = useState(false);
@@ -168,17 +161,7 @@ export function StepsDashboard({
         <StatTile label={streak > 1 ? "jours d'affilée" : "jour d'affilée"} value={`🔥 ${streak}`} />
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
-        <ShareCard
-          profileName={profileName}
-          year={goal.year}
-          walked={walked}
-          target={goal.target_steps}
-          pct={pct}
-          goalsCompleted={goalsCompleted}
-          goalsTotal={goalsTotal}
-          streak={streak}
-        />
+      <div className="flex items-center justify-center pt-1">
         <GoalSetup profileId={profileId} year={goal.year} currentTarget={goal.target_steps} compact />
       </div>
 

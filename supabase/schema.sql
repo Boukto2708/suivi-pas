@@ -88,6 +88,19 @@ create table if not exists family_challenges (
   constraint family_challenges_date_range check (end_date >= start_date)
 );
 
+-- Abonnements aux notifications push (Web Push) : un appareil peut s'abonner pour un
+-- profil donné et recevoir des rappels/encouragements envoyés par un autre membre.
+create table if not exists push_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  profile_id uuid not null references profiles(id) on delete cascade,
+  endpoint text not null unique,
+  p256dh text not null,
+  auth text not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists push_subscriptions_profile_idx on push_subscriptions (profile_id);
+
 -- Pas d'authentification (app privée, usage familial) : accès ouvert via la clé anon,
 -- la séparation des données entre profils est gérée côté application (profile_id).
 alter table profiles enable row level security;
@@ -123,3 +136,9 @@ create policy "allow all on family_challenges" on family_challenges
 -- automatiquement ; une table créée par SQL brut (comme ici) ne les a pas : il faut
 -- les accorder explicitement, sans quoi les policies RLS ci-dessus restent inopérantes.
 grant select, insert, update, delete on table family_challenges to anon, authenticated;
+
+alter table push_subscriptions enable row level security;
+drop policy if exists "allow all on push_subscriptions" on push_subscriptions;
+create policy "allow all on push_subscriptions" on push_subscriptions
+  for all using (true) with check (true);
+grant select, insert, update, delete on table push_subscriptions to anon, authenticated;

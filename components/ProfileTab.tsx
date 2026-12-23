@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { GoalSetup } from "@/components/GoalSetup";
+import { NotificationSetup } from "@/components/NotificationSetup";
+import { SendReminderForm } from "@/components/SendReminderForm";
 import { StepsBreakdown } from "@/components/StepsBreakdown";
-import type { StepEntry, StepGoal } from "@/lib/types";
+import type { Profile, StepEntry, StepGoal } from "@/lib/types";
 
 function formatSteps(n: number): string {
   return n.toLocaleString("fr-FR");
@@ -11,6 +13,8 @@ function formatSteps(n: number): string {
 
 export function ProfileTab({
   profileId,
+  profileName,
+  profiles,
   pastGoals,
   allEntries,
   isPreparingNextYear,
@@ -18,6 +22,8 @@ export function ProfileTab({
   nextYearGoal,
 }: {
   profileId: string;
+  profileName: string;
+  profiles: Profile[];
   pastGoals: StepGoal[];
   allEntries: StepEntry[];
   isPreparingNextYear: boolean;
@@ -28,6 +34,18 @@ export function ProfileTab({
 
   return (
     <div className="flex flex-col gap-6">
+      <div className="w-full rounded-3xl border border-border bg-surface shadow-sm p-6 flex flex-col gap-4">
+        <h2 className="text-2xl font-semibold">🔔 Notifications</h2>
+        <NotificationSetup profileId={profileId} />
+      </div>
+
+      {profiles.length > 1 && (
+        <div className="w-full rounded-3xl border border-border bg-surface shadow-sm p-6 flex flex-col gap-4">
+          <h2 className="text-2xl font-semibold">📣 Encourager quelqu&apos;un</h2>
+          <SendReminderForm fromName={profileName} profiles={profiles} />
+        </div>
+      )}
+
       {isPreparingNextYear && (
         <div className="w-full rounded-3xl border border-border bg-surface shadow-sm p-6 flex flex-col gap-4">
           <h2 className="text-2xl font-semibold">🎄 Objectif {nextYear}</h2>

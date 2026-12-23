@@ -95,15 +95,12 @@ export default async function Home() {
         <>
           <StepsDashboard
             profileId={activeProfile.id}
-            profileName={activeProfile.name}
             goal={goal}
             entries={entries}
             allEntries={allEntries}
             goals={activityGoals}
             monthlyRecap={monthlyRecap}
             streak={streak}
-            goalsCompleted={completedCount}
-            goalsTotal={activityGoals.length}
           />
           <AddStepsForm profileId={activeProfile.id} year={year} />
         </>
@@ -116,6 +113,7 @@ export default async function Home() {
       <FamilyChallengeCard challenge={familyChallenge} currentSteps={familyStepsInRange} />
       <ActivityGoalsSection
         profileId={activeProfile.id}
+        profiles={profiles}
         goals={activityGoals}
         rewards={rewards}
         streak={streak}
@@ -138,6 +136,8 @@ export default async function Home() {
   const profilContent = (
     <ProfileTab
       profileId={activeProfile.id}
+      profileName={activeProfile.name}
+      profiles={profiles}
       pastGoals={pastGoals}
       allEntries={allEntries}
       isPreparingNextYear={isPreparingNextYear}
