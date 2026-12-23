@@ -17,18 +17,56 @@ export async function getActiveFamilyChallenge(): Promise<FamilyChallenge | null
   return data;
 }
 
-export async function createFamilyChallenge(label: string, targetSteps: number) {
+function validateChallengeInput(label: string, targetSteps: number, startDate: string, endDate: string) {
   const cleanLabel = label.trim();
   if (cleanLabel === "") throw new Error("Le libellé est requis.");
   if (!Number.isFinite(targetSteps) || targetSteps <= 0) {
     throw new Error("L'objectif doit être un nombre positif.");
   }
+  if (!startDate || !endDate) throw new Error("La période est requise.");
+  if (endDate < startDate) throw new Error("La date de fin doit être après la date de début.");
+  return cleanLabel;
+}
+
+export async function createFamilyChallenge(
+  label: string,
+  targetSteps: number,
+  startDate: string,
+  endDate: string
+) {
+  const cleanLabel = validateChallengeInput(label, targetSteps, startDate, endDate);
 
   const supabase = createServerSupabaseClient();
   const { error } = await supabase.from("family_challenges").insert({
     label: cleanLabel,
     target_steps: Math.round(targetSteps),
+    start_date: startDate,
+    end_date: endDate,
   });
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/");
+}
+
+export async function updateFamilyChallenge(
+  id: string,
+  label: string,
+  targetSteps: number,
+  startDate: string,
+  endDate: string
+) {
+  const cleanLabel = validateChallengeInput(label, targetSteps, startDate, endDate);
+
+  const supabase = createServerSupabaseClient();
+  const { error } = await supabase
+    .from("family_challenges")
+    .update({
+      label: cleanLabel,
+      target_steps: Math.round(targetSteps),
+      start_date: startDate,
+      end_date: endDate,
+    })
+    .eq("id", id);
   if (error) throw new Error(error.message);
 
   revalidatePath("/");
@@ -42,20 +80,14 @@ export async function deleteFamilyChallenge(id: string) {
   revalidatePath("/");
 }
 
-/** Somme des pas de tous les profils sur la semaine (lundi-dimanche) en cours. */
-export async function sumStepsThisWeekAllProfiles(now: Date = new Date()): Promise<number> {
-  const day = now.getUTCDay();
-  const diff = day === 0 ? -6 : 1 - day;
-  const weekStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + diff));
-  const weekStartIso = weekStart.toISOString().slice(0, 10);
-  const weekEndIso = new Date(weekStart.getTime() + 6 * 86400000).toISOString().slice(0, 10);
-
+/** Somme des pas de tous les profils sur la période [startDate, endDate] (incluse). */
+export async function sumStepsInRange(startDate: string, endDate: string): Promise<number> {
   const supabase = createServerSupabaseClient();
   const { data, error } = await supabase
     .from("step_entries")
     .select("steps")
-    .gte("date", weekStartIso)
-    .lte("date", weekEndIso);
+    .gte("date", startDate)
+    .lte("date", endDate);
   if (error) throw new Error(error.message);
   return (data ?? []).reduce((sum, row) => sum + row.steps, 0);
 }

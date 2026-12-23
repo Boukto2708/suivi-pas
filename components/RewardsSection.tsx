@@ -71,7 +71,10 @@ function RewardItem({
         >
           {unlocked ? "🏆" : "🎁"}
         </span>
-        <p className="flex-1 text-xl font-semibold">{reward.label}</p>
+        <p className="flex-1 text-xl font-semibold">
+          {reward.label}
+          {reward.secret && unlocked && <span className="ml-2" title="Était une surprise">🤫</span>}
+        </p>
         <span className="shrink-0 text-muted text-xl">{open ? "▲" : "▼"}</span>
       </button>
 
@@ -115,6 +118,7 @@ function AddRewardForm({
   const [targetProfileId, setTargetProfileId] = useState(profileId);
   const [targetGoals, setTargetGoals] = useState<ActivityGoal[]>(goals);
   const [activityGoalId, setActivityGoalId] = useState("");
+  const [secret, setSecret] = useState(false);
   const [loadingGoals, setLoadingGoals] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -154,11 +158,13 @@ function AddRewardForm({
       await createReward(
         targetProfileId,
         label,
-        mode === "threshold" ? { threshold: Number(threshold) } : { activityGoalId }
+        mode === "threshold" ? { threshold: Number(threshold) } : { activityGoalId },
+        secret
       );
       setLabel("");
       setThreshold("");
       setActivityGoalId("");
+      setSecret(false);
       setOpen(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erreur lors de l'ajout.");
@@ -259,6 +265,24 @@ function AddRewardForm({
         </select>
       )}
 
+      <button
+        type="button"
+        onClick={() => setSecret((v) => !v)}
+        className="flex items-center gap-3 rounded-xl border border-border px-4 py-3 text-left"
+      >
+        <span
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-base"
+          style={
+            secret
+              ? { background: "var(--accent)", color: "var(--accent-foreground)" }
+              : { border: "2px solid var(--border)" }
+          }
+        >
+          {secret ? "✓" : ""}
+        </span>
+        <span className="text-lg">🤫 Secrète — cachée jusqu&apos;au déblocage</span>
+      </button>
+
       {error && <p className="text-lg text-red-600">{error}</p>}
       <div className="flex gap-3">
         <button
@@ -314,15 +338,19 @@ export function RewardsSection({
     });
   }
 
+  const visibleRewards = rewards.filter(
+    (r) => !r.secret || rewardProgress(r, goals, completedCount).unlocked
+  );
+
   return (
     <div className="w-full rounded-3xl border border-border bg-surface shadow-sm p-6 flex flex-col gap-4">
       <h2 className="text-2xl font-semibold">🎁 Récompenses</h2>
 
-      {rewards.length === 0 ? (
+      {visibleRewards.length === 0 ? (
         <p className="text-lg text-muted text-center py-2">Aucune récompense définie pour l&apos;instant.</p>
       ) : (
         <ul className="flex flex-col gap-3">
-          {rewards.map((reward) => (
+          {visibleRewards.map((reward) => (
             <RewardItem
               key={reward.id}
               reward={reward}

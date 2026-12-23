@@ -63,6 +63,9 @@ create table if not exists rewards (
   -- soit à la complétion d'un défi précis (activity_goal_id) — jamais les deux.
   threshold integer check (threshold > 0),
   activity_goal_id uuid references activity_goals(id) on delete cascade,
+  -- Cachée de la liste de récompenses tant qu'elle n'est pas débloquée (effet de
+  -- surprise) : utile quand on crée une récompense pour un autre membre de la famille.
+  secret boolean not null default false,
   created_at timestamptz not null default now(),
   constraint rewards_exactly_one_trigger check (
     (threshold is not null and activity_goal_id is null) or
@@ -74,12 +77,15 @@ create index if not exists rewards_profile_idx on rewards (profile_id);
 create index if not exists rewards_activity_goal_idx on rewards (activity_goal_id);
 
 -- Défi commun à tous les profils (ex: "50 000 pas cumulés cette semaine"), évalué
--- en sommant les step_entries de tous les profils sur la semaine en cours.
+-- en sommant les step_entries de tous les profils sur la période choisie.
 create table if not exists family_challenges (
   id uuid primary key default gen_random_uuid(),
   label text not null,
   target_steps bigint not null check (target_steps > 0),
-  created_at timestamptz not null default now()
+  start_date date not null default current_date,
+  end_date date not null default (current_date + 6),
+  created_at timestamptz not null default now(),
+  constraint family_challenges_date_range check (end_date >= start_date)
 );
 
 -- Pas d'authentification (app privée, usage familial) : accès ouvert via la clé anon,

@@ -60,6 +60,8 @@ export interface Reward {
   // activity_goal_id (défi précis à compléter pour la débloquer).
   threshold: number | null;
   activity_goal_id: string | null;
+  // Cachée de la liste tant qu'elle n'est pas débloquée (effet de surprise).
+  secret: boolean;
   created_at: string;
 }
 
@@ -67,5 +69,7 @@ export interface FamilyChallenge {
   id: string;
   label: string;
   target_steps: number;
+  start_date: string;
+  end_date: string;
   created_at: string;
 }

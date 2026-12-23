@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { createFamilyChallenge, deleteFamilyChallenge } from "@/lib/actions/familyChallenges";
+import { createFamilyChallenge, deleteFamilyChallenge, updateFamilyChallenge } from "@/lib/actions/familyChallenges";
 import { fireConfetti } from "@/components/Confetti";
 import type { FamilyChallenge } from "@/lib/types";
 
@@ -9,12 +9,63 @@ function formatSteps(n: number): string {
   return n.toLocaleString("fr-FR");
 }
 
-function CreateForm() {
-  const [open, setOpen] = useState(false);
-  const [label, setLabel] = useState("");
-  const [target, setTarget] = useState("");
+function toIso(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function currentWeekRange(): [string, string] {
+  const now = new Date();
+  const day = now.getDay();
+  const diffToMonday = day === 0 ? -6 : 1 - day;
+  const monday = new Date(now);
+  monday.setDate(now.getDate() + diffToMonday);
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  return [toIso(monday), toIso(sunday)];
+}
+
+function currentMonthRange(): [string, string] {
+  const now = new Date();
+  const first = new Date(now.getFullYear(), now.getMonth(), 1);
+  const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  return [toIso(first), toIso(last)];
+}
+
+function formatRange(startIso: string, endIso: string): string {
+  const fmt = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+  return `Du ${fmt(startIso)} au ${fmt(endIso)}`;
+}
+
+function ChallengeForm({
+  initialLabel = "",
+  initialTarget = "",
+  initialStartDate,
+  initialEndDate,
+  submitLabel,
+  onSubmit,
+  onCancel,
+}: {
+  initialLabel?: string;
+  initialTarget?: string;
+  initialStartDate?: string;
+  initialEndDate?: string;
+  submitLabel: string;
+  onSubmit: (label: string, target: number, startDate: string, endDate: string) => Promise<void>;
+  onCancel: () => void;
+}) {
+  const defaultWeek = currentWeekRange();
+  const [label, setLabel] = useState(initialLabel);
+  const [target, setTarget] = useState(initialTarget);
+  const [startDate, setStartDate] = useState(initialStartDate ?? defaultWeek[0]);
+  const [endDate, setEndDate] = useState(initialEndDate ?? defaultWeek[1]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+  function applyPreset(preset: "week" | "month") {
+    const [s, e] = preset === "week" ? currentWeekRange() : currentMonthRange();
+    setStartDate(s);
+    setEndDate(e);
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -27,26 +78,23 @@ function CreateForm() {
       setError("Entre un nombre de pas valide.");
       return;
     }
+    if (!startDate || !endDate) {
+      setError("Choisis une période.");
+      return;
+    }
+    if (endDate < startDate) {
+      setError("La date de fin doit être après la date de début.");
+      return;
+    }
     setSaving(true);
     setError("");
     try {
-      await createFamilyChallenge(label, t);
-      setLabel("");
-      setTarget("");
-      setOpen(false);
+      await onSubmit(label, t, startDate, endDate);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erreur lors de la création.");
+      setError(err instanceof Error ? err.message : "Erreur lors de l'enregistrement.");
     } finally {
       setSaving(false);
     }
-  }
-
-  if (!open) {
-    return (
-      <button onClick={() => setOpen(true)} className="text-lg text-muted underline underline-offset-4 self-center">
-        + Lancer un défi famille
-      </button>
-    );
   }
 
   return (
@@ -68,6 +116,43 @@ function CreateForm() {
         onChange={(e) => setTarget(e.target.value)}
         className="w-full rounded-xl border border-border bg-surface px-4 py-3 text-xl outline-none focus:border-accent"
       />
+
+      <div className="flex flex-col gap-2">
+        <p className="text-lg text-muted">Période</p>
+        <div className="flex gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => applyPreset("week")}
+            className="rounded-xl px-4 py-2 text-lg font-medium border"
+            style={{ borderColor: "var(--border)", color: "var(--muted)" }}
+          >
+            Cette semaine
+          </button>
+          <button
+            type="button"
+            onClick={() => applyPreset("month")}
+            className="rounded-xl px-4 py-2 text-lg font-medium border"
+            style={{ borderColor: "var(--border)", color: "var(--muted)" }}
+          >
+            Ce mois-ci
+          </button>
+        </div>
+        <div className="flex gap-2">
+          <input
+            type="date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            className="flex-1 rounded-xl border border-border bg-surface px-3 py-3 text-lg outline-none focus:border-accent"
+          />
+          <input
+            type="date"
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+            className="flex-1 rounded-xl border border-border bg-surface px-3 py-3 text-lg outline-none focus:border-accent"
+          />
+        </div>
+      </div>
+
       {error && <p className="text-lg text-red-600">{error}</p>}
       <div className="flex gap-3">
         <button
@@ -75,13 +160,36 @@ function CreateForm() {
           disabled={saving}
           className="flex-1 rounded-xl bg-accent px-6 py-3 text-xl font-semibold text-accent-foreground disabled:opacity-60"
         >
-          {saving ? "Création..." : "Lancer"}
+          {saving ? "Enregistrement..." : submitLabel}
         </button>
-        <button type="button" onClick={() => setOpen(false)} className="rounded-xl border border-border px-6 py-3 text-xl">
+        <button type="button" onClick={onCancel} className="rounded-xl border border-border px-6 py-3 text-xl">
           Annuler
         </button>
       </div>
     </form>
+  );
+}
+
+function CreateForm() {
+  const [open, setOpen] = useState(false);
+
+  if (!open) {
+    return (
+      <button onClick={() => setOpen(true)} className="text-lg text-muted underline underline-offset-4 self-center">
+        + Lancer un défi famille
+      </button>
+    );
+  }
+
+  return (
+    <ChallengeForm
+      submitLabel="Lancer"
+      onCancel={() => setOpen(false)}
+      onSubmit={async (label, target, startDate, endDate) => {
+        await createFamilyChallenge(label, target, startDate, endDate);
+        setOpen(false);
+      }}
+    />
   );
 }
 
@@ -93,6 +201,7 @@ export function FamilyChallengeCard({
   currentSteps: number;
 }) {
   const [isPending, startTransition] = useTransition();
+  const [editing, setEditing] = useState(false);
   const reached = !!challenge && currentSteps >= challenge.target_steps;
   const wasReached = useRef<boolean | null>(null);
 
@@ -120,15 +229,41 @@ export function FamilyChallengeCard({
     });
   }
 
+  if (editing) {
+    return (
+      <div className="w-full rounded-3xl border border-border bg-surface shadow-sm p-6 flex flex-col gap-3">
+        <h2 className="text-2xl font-semibold">👨‍👩‍👧 Défi famille</h2>
+        <ChallengeForm
+          submitLabel="Enregistrer"
+          initialLabel={challenge.label}
+          initialTarget={String(challenge.target_steps)}
+          initialStartDate={challenge.start_date}
+          initialEndDate={challenge.end_date}
+          onCancel={() => setEditing(false)}
+          onSubmit={async (label, target, startDate, endDate) => {
+            await updateFamilyChallenge(challenge.id, label, target, startDate, endDate);
+            setEditing(false);
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="w-full rounded-3xl border border-border bg-surface shadow-sm p-6 flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-2xl font-semibold">👨‍👩‍👧 Défi famille</h2>
-        <button onClick={handleDelete} disabled={isPending} className="text-base text-muted underline underline-offset-4 shrink-0">
-          Terminer
-        </button>
+        <div className="flex gap-3 shrink-0">
+          <button onClick={() => setEditing(true)} className="text-base text-muted underline underline-offset-4">
+            Modifier
+          </button>
+          <button onClick={handleDelete} disabled={isPending} className="text-base text-muted underline underline-offset-4">
+            Terminer
+          </button>
+        </div>
       </div>
       <p className="text-lg font-medium">{reached ? "🎉 " : ""}{challenge.label}</p>
+      <p className="text-base text-muted">{formatRange(challenge.start_date, challenge.end_date)}</p>
       <div
         className="h-3 w-full overflow-hidden rounded-full"
         style={{ background: "color-mix(in srgb, var(--accent) 18%, var(--background))" }}
@@ -136,7 +271,7 @@ export function FamilyChallengeCard({
         <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${pct}%` }} />
       </div>
       <p className="text-lg text-muted">
-        {formatSteps(currentSteps)} / {formatSteps(challenge.target_steps)} pas cette semaine ({pct.toFixed(0)}%)
+        {formatSteps(currentSteps)} / {formatSteps(challenge.target_steps)} pas ({pct.toFixed(0)}%)
       </p>
     </div>
   );

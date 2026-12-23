@@ -17,7 +17,12 @@ export async function listRewards(profileId: string): Promise<Reward[]> {
 
 export type RewardTrigger = { threshold: number } | { activityGoalId: string };
 
-export async function createReward(profileId: string, label: string, trigger: RewardTrigger) {
+export async function createReward(
+  profileId: string,
+  label: string,
+  trigger: RewardTrigger,
+  secret: boolean = false
+) {
   const cleanLabel = label.trim();
   if (cleanLabel === "") throw new Error("Le libellé est requis.");
 
@@ -29,13 +34,13 @@ export async function createReward(profileId: string, label: string, trigger: Re
     }
     const { error } = await supabase
       .from("rewards")
-      .insert({ profile_id: profileId, label: cleanLabel, threshold: Math.round(trigger.threshold) });
+      .insert({ profile_id: profileId, label: cleanLabel, threshold: Math.round(trigger.threshold), secret });
     if (error) throw new Error(error.message);
   } else {
     if (!trigger.activityGoalId) throw new Error("Choisis un objectif.");
     const { error } = await supabase
       .from("rewards")
-      .insert({ profile_id: profileId, label: cleanLabel, activity_goal_id: trigger.activityGoalId });
+      .insert({ profile_id: profileId, label: cleanLabel, activity_goal_id: trigger.activityGoalId, secret });
     if (error) throw new Error(error.message);
   }
 
