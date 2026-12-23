@@ -320,13 +320,7 @@ export function ActivityGoalsSection({
 
       <div className="flex flex-col gap-2">
         <div className="h-3 w-full overflow-hidden rounded-full bg-background border border-border">
-          <div
-            className="h-full rounded-full transition-all"
-            style={{
-              width: `${overallPct}%`,
-              background: "linear-gradient(90deg, var(--accent), var(--course), var(--velo))",
-            }}
-          />
+          <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${overallPct}%` }} />
         </div>
         <p className="text-lg text-muted">
           {totalCompleted}/{totalCount} défis complétés

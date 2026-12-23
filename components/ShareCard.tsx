@@ -45,11 +45,8 @@ function drawCard(canvas: HTMLCanvasElement, props: ShareCardProps) {
   ctx.fillStyle = background;
   ctx.fillRect(0, 0, size, size);
 
-  // Bandeau dégradé en haut
-  const headerGrad = ctx.createLinearGradient(0, 0, size, 0);
-  headerGrad.addColorStop(0, accent);
-  headerGrad.addColorStop(1, course);
-  ctx.fillStyle = headerGrad;
+  // Bandeau en haut
+  ctx.fillStyle = accent;
   ctx.fillRect(0, 0, size, 16);
 
   let y = 110;
@@ -96,10 +93,7 @@ function drawCard(canvas: HTMLCanvasElement, props: ShareCardProps) {
   ctx.fillStyle = border;
   roundRect(ctx, barX, barY, barW, 20, 10);
   ctx.fill();
-  const fillGrad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
-  fillGrad.addColorStop(0, accent);
-  fillGrad.addColorStop(1, course);
-  ctx.fillStyle = fillGrad;
+  ctx.fillStyle = accent;
   roundRect(ctx, barX, barY, Math.max(20, (barW * Math.min(100, props.pct)) / 100), 20, 10);
   ctx.fill();
 

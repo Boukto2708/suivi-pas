@@ -28,15 +28,7 @@ function AppHeader({ name }: { name: string }) {
           </button>
         </form>
       </div>
-      <h1 className="text-center text-4xl font-bold">
-        🏃{" "}
-        <span
-          className="bg-clip-text text-transparent"
-          style={{ backgroundImage: "linear-gradient(90deg, var(--accent), var(--course))" }}
-        >
-          Move or Die
-        </span>
-      </h1>
+      <h1 className="text-center text-4xl font-bold text-accent">🏃 Move or Die</h1>
     </>
   );
 }
@@ -60,15 +52,7 @@ export default async function Home() {
 
     return (
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8">
-        <h1 className="text-center text-4xl font-bold">
-          🏃{" "}
-          <span
-            className="bg-clip-text text-transparent"
-            style={{ backgroundImage: "linear-gradient(90deg, var(--accent), var(--course))" }}
-          >
-            Move or Die
-          </span>
-        </h1>
+        <h1 className="text-center text-4xl font-bold text-accent">🏃 Move or Die</h1>
         <ProfileSelector profiles={profiles} stats={stats} />
       </main>
     );

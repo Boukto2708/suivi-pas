@@ -82,10 +82,7 @@ export function StepsDashboard({
 
   return (
     <div className="w-full rounded-3xl border border-border bg-surface shadow-sm p-6 flex flex-col gap-5 relative overflow-hidden">
-      <div
-        className="absolute inset-x-0 top-0 h-1.5"
-        style={{ background: "linear-gradient(90deg, var(--accent), var(--course), var(--amber))" }}
-      />
+      <div className="absolute inset-x-0 top-0 h-1.5 bg-accent" />
 
       <div className="flex flex-col items-center gap-1 pt-1">
         <p className="text-xl text-muted text-center">

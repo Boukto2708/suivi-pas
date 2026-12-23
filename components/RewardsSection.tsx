@@ -53,10 +53,7 @@ function RewardItem({
       className="rounded-2xl border shadow-sm overflow-hidden"
       style={
         unlocked
-          ? {
-              borderColor: "var(--amber)",
-              background: "linear-gradient(135deg, color-mix(in srgb, var(--amber) 18%, transparent), color-mix(in srgb, var(--amber-soft) 18%, transparent))",
-            }
+          ? { borderColor: "var(--amber)", background: "color-mix(in srgb, var(--amber) 14%, var(--surface))" }
           : { borderColor: "var(--border)", background: "var(--background)" }
       }
     >
@@ -83,12 +80,7 @@ function RewardItem({
           <div className="h-3 w-full overflow-hidden rounded-full bg-border">
             <div
               className="h-full rounded-full transition-all"
-              style={{
-                width: `${pct}%`,
-                background: unlocked
-                  ? "linear-gradient(90deg, var(--amber), var(--amber-soft))"
-                  : "linear-gradient(90deg, var(--course), var(--accent))",
-              }}
+              style={{ width: `${pct}%`, background: unlocked ? "var(--amber)" : "var(--accent)" }}
             />
           </div>
           <div className="flex items-center justify-between gap-4">
