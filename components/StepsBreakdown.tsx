@@ -94,7 +94,7 @@ export function StepsBreakdown({
             className="w-full flex items-center justify-between rounded-2xl border border-border bg-surface shadow-sm px-5 py-4 text-left disabled:opacity-100"
           >
             <span className="text-xl font-medium capitalize">{r.label}</span>
-            <span className="text-xl font-semibold text-accent">{formatSteps(r.steps)}</span>
+            <span className="text-xl font-semibold text-foreground">{formatSteps(r.steps)}</span>
           </button>
         ))}
       </div>

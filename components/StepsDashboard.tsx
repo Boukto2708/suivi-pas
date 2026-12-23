@@ -94,7 +94,7 @@ export function StepsDashboard({
         <button onClick={() => setBreakdown("year")} className="relative mt-2" aria-label="Voir le détail de l'année">
           <ProgressRing pct={pct} />
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 px-6">
-            <span className="text-4xl font-bold text-accent leading-none">{formatSteps(remaining)}</span>
+            <span className="text-4xl font-bold text-foreground leading-none">{formatSteps(remaining)}</span>
             <span className="text-base text-muted">pas restants</span>
           </div>
         </button>
