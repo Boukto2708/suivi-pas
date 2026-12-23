@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import type { FamilyChallenge } from "@/lib/types";
+import type { FamilyChallenge, FamilyChallengeMilestone } from "@/lib/types";
 
 /** Un seul défi famille actif à la fois : le plus récent créé. */
 export async function getActiveFamilyChallenge(): Promise<FamilyChallenge | null> {
@@ -17,7 +17,13 @@ export async function getActiveFamilyChallenge(): Promise<FamilyChallenge | null
   return data;
 }
 
-function validateChallengeInput(label: string, targetSteps: number, startDate: string, endDate: string) {
+function validateChallengeInput(
+  label: string,
+  targetSteps: number,
+  startDate: string,
+  endDate: string,
+  milestones: FamilyChallengeMilestone[]
+) {
   const cleanLabel = label.trim();
   if (cleanLabel === "") throw new Error("Le libellé est requis.");
   if (!Number.isFinite(targetSteps) || targetSteps <= 0) {
@@ -25,6 +31,12 @@ function validateChallengeInput(label: string, targetSteps: number, startDate: s
   }
   if (!startDate || !endDate) throw new Error("La période est requise.");
   if (endDate < startDate) throw new Error("La date de fin doit être après la date de début.");
+  for (const m of milestones) {
+    if (!Number.isFinite(m.steps) || m.steps <= 0 || m.steps >= targetSteps) {
+      throw new Error("Chaque étape doit être un nombre de pas positif, inférieur à l'objectif final.");
+    }
+    if (m.reward.trim() === "") throw new Error("Chaque étape doit avoir une récompense.");
+  }
   return cleanLabel;
 }
 
@@ -32,9 +44,10 @@ export async function createFamilyChallenge(
   label: string,
   targetSteps: number,
   startDate: string,
-  endDate: string
+  endDate: string,
+  milestones: FamilyChallengeMilestone[] = []
 ) {
-  const cleanLabel = validateChallengeInput(label, targetSteps, startDate, endDate);
+  const cleanLabel = validateChallengeInput(label, targetSteps, startDate, endDate, milestones);
 
   const supabase = createServerSupabaseClient();
   const { error } = await supabase.from("family_challenges").insert({
@@ -42,6 +55,7 @@ export async function createFamilyChallenge(
     target_steps: Math.round(targetSteps),
     start_date: startDate,
     end_date: endDate,
+    milestones: [...milestones].sort((a, b) => a.steps - b.steps),
   });
   if (error) throw new Error(error.message);
 
@@ -53,9 +67,10 @@ export async function updateFamilyChallenge(
   label: string,
   targetSteps: number,
   startDate: string,
-  endDate: string
+  endDate: string,
+  milestones: FamilyChallengeMilestone[] = []
 ) {
-  const cleanLabel = validateChallengeInput(label, targetSteps, startDate, endDate);
+  const cleanLabel = validateChallengeInput(label, targetSteps, startDate, endDate, milestones);
 
   const supabase = createServerSupabaseClient();
   const { error } = await supabase
@@ -65,6 +80,7 @@ export async function updateFamilyChallenge(
       target_steps: Math.round(targetSteps),
       start_date: startDate,
       end_date: endDate,
+      milestones: [...milestones].sort((a, b) => a.steps - b.steps),
     })
     .eq("id", id);
   if (error) throw new Error(error.message);

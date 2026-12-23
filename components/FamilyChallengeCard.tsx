@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { createFamilyChallenge, deleteFamilyChallenge, updateFamilyChallenge } from "@/lib/actions/familyChallenges";
 import { fireConfetti } from "@/components/Confetti";
-import type { FamilyChallenge } from "@/lib/types";
+import type { FamilyChallenge, FamilyChallengeMilestone } from "@/lib/types";
 
 function formatSteps(n: number): string {
   return n.toLocaleString("fr-FR");
@@ -36,11 +36,14 @@ function formatRange(startIso: string, endIso: string): string {
   return `Du ${fmt(startIso)} au ${fmt(endIso)}`;
 }
 
+type MilestoneDraft = { steps: string; reward: string };
+
 function ChallengeForm({
   initialLabel = "",
   initialTarget = "",
   initialStartDate,
   initialEndDate,
+  initialMilestones = [],
   submitLabel,
   onSubmit,
   onCancel,
@@ -49,8 +52,15 @@ function ChallengeForm({
   initialTarget?: string;
   initialStartDate?: string;
   initialEndDate?: string;
+  initialMilestones?: FamilyChallengeMilestone[];
   submitLabel: string;
-  onSubmit: (label: string, target: number, startDate: string, endDate: string) => Promise<void>;
+  onSubmit: (
+    label: string,
+    target: number,
+    startDate: string,
+    endDate: string,
+    milestones: FamilyChallengeMilestone[]
+  ) => Promise<void>;
   onCancel: () => void;
 }) {
   const defaultWeek = currentWeekRange();
@@ -58,6 +68,9 @@ function ChallengeForm({
   const [target, setTarget] = useState(initialTarget);
   const [startDate, setStartDate] = useState(initialStartDate ?? defaultWeek[0]);
   const [endDate, setEndDate] = useState(initialEndDate ?? defaultWeek[1]);
+  const [milestones, setMilestones] = useState<MilestoneDraft[]>(
+    initialMilestones.map((m) => ({ steps: String(m.steps), reward: m.reward }))
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -65,6 +78,16 @@ function ChallengeForm({
     const [s, e] = preset === "week" ? currentWeekRange() : currentMonthRange();
     setStartDate(s);
     setEndDate(e);
+  }
+
+  function addMilestone() {
+    setMilestones((prev) => [...prev, { steps: "", reward: "" }]);
+  }
+  function updateMilestone(i: number, field: keyof MilestoneDraft, value: string) {
+    setMilestones((prev) => prev.map((m, idx) => (idx === i ? { ...m, [field]: value } : m)));
+  }
+  function removeMilestone(i: number) {
+    setMilestones((prev) => prev.filter((_, idx) => idx !== i));
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -86,10 +109,26 @@ function ChallengeForm({
       setError("La date de fin doit être après la date de début.");
       return;
     }
+
+    const parsedMilestones: FamilyChallengeMilestone[] = [];
+    for (const m of milestones) {
+      if (m.steps.trim() === "" && m.reward.trim() === "") continue;
+      const steps = Number(m.steps);
+      if (!Number.isFinite(steps) || steps <= 0 || steps >= t) {
+        setError("Chaque étape doit être un nombre de pas positif, inférieur à l'objectif final.");
+        return;
+      }
+      if (m.reward.trim() === "") {
+        setError("Chaque étape doit avoir une récompense.");
+        return;
+      }
+      parsedMilestones.push({ steps, reward: m.reward.trim() });
+    }
+
     setSaving(true);
     setError("");
     try {
-      await onSubmit(label, t, startDate, endDate);
+      await onSubmit(label, t, startDate, endDate, parsedMilestones);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erreur lors de l'enregistrement.");
     } finally {
@@ -153,6 +192,40 @@ function ChallengeForm({
         </div>
       </div>
 
+      <div className="flex flex-col gap-2">
+        <p className="text-lg text-muted">Étapes intermédiaires (facultatif)</p>
+        {milestones.map((m, i) => (
+          <div key={i} className="flex gap-2 items-center">
+            <input
+              type="number"
+              inputMode="numeric"
+              placeholder="Pas"
+              value={m.steps}
+              onChange={(e) => updateMilestone(i, "steps", e.target.value)}
+              className="w-28 rounded-xl border border-border bg-surface px-3 py-2 text-lg outline-none focus:border-accent"
+            />
+            <input
+              type="text"
+              placeholder="Récompense"
+              value={m.reward}
+              onChange={(e) => updateMilestone(i, "reward", e.target.value)}
+              className="flex-1 rounded-xl border border-border bg-surface px-3 py-2 text-lg outline-none focus:border-accent"
+            />
+            <button
+              type="button"
+              onClick={() => removeMilestone(i)}
+              className="text-muted text-xl px-2 shrink-0"
+              aria-label="Supprimer cette étape"
+            >
+              ✕
+            </button>
+          </div>
+        ))}
+        <button type="button" onClick={addMilestone} className="text-lg text-muted underline underline-offset-4 self-start">
+          + Ajouter une étape
+        </button>
+      </div>
+
       {error && <p className="text-lg text-red-600">{error}</p>}
       <div className="flex gap-3">
         <button
@@ -185,8 +258,8 @@ function CreateForm() {
     <ChallengeForm
       submitLabel="Lancer"
       onCancel={() => setOpen(false)}
-      onSubmit={async (label, target, startDate, endDate) => {
-        await createFamilyChallenge(label, target, startDate, endDate);
+      onSubmit={async (label, target, startDate, endDate, milestones) => {
+        await createFamilyChallenge(label, target, startDate, endDate, milestones);
         setOpen(false);
       }}
     />
@@ -203,12 +276,19 @@ export function FamilyChallengeCard({
   const [isPending, startTransition] = useTransition();
   const [editing, setEditing] = useState(false);
   const reached = !!challenge && currentSteps >= challenge.target_steps;
-  const wasReached = useRef<boolean | null>(null);
+  const prevSteps = useRef<number | null>(null);
 
   useEffect(() => {
-    if (wasReached.current === false && reached) fireConfetti();
-    wasReached.current = reached;
-  }, [reached]);
+    if (!challenge) return;
+    if (prevSteps.current !== null && currentSteps > prevSteps.current) {
+      const crossedFinal = prevSteps.current < challenge.target_steps && currentSteps >= challenge.target_steps;
+      const crossedMilestone = challenge.milestones.some(
+        (m) => prevSteps.current! < m.steps && currentSteps >= m.steps
+      );
+      if (crossedFinal || crossedMilestone) fireConfetti();
+    }
+    prevSteps.current = currentSteps;
+  }, [currentSteps, challenge]);
 
   if (!challenge) {
     return (
@@ -239,9 +319,10 @@ export function FamilyChallengeCard({
           initialTarget={String(challenge.target_steps)}
           initialStartDate={challenge.start_date}
           initialEndDate={challenge.end_date}
+          initialMilestones={challenge.milestones}
           onCancel={() => setEditing(false)}
-          onSubmit={async (label, target, startDate, endDate) => {
-            await updateFamilyChallenge(challenge.id, label, target, startDate, endDate);
+          onSubmit={async (label, target, startDate, endDate, milestones) => {
+            await updateFamilyChallenge(challenge.id, label, target, startDate, endDate, milestones);
             setEditing(false);
           }}
         />
@@ -264,15 +345,52 @@ export function FamilyChallengeCard({
       </div>
       <p className="text-lg font-medium">{reached ? "🎉 " : ""}{challenge.label}</p>
       <p className="text-base text-muted">{formatRange(challenge.start_date, challenge.end_date)}</p>
-      <div
-        className="h-3 w-full overflow-hidden rounded-full"
-        style={{ background: "color-mix(in srgb, var(--accent) 18%, var(--background))" }}
-      >
-        <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${pct}%` }} />
+
+      <div className="relative h-3 w-full mt-1 mb-1">
+        <div
+          className="absolute inset-0 overflow-hidden rounded-full"
+          style={{ background: "color-mix(in srgb, var(--accent) 18%, var(--background))" }}
+        >
+          <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${pct}%` }} />
+        </div>
+        {challenge.milestones.map((m, i) => {
+          const leftPct = Math.min(100, (m.steps / challenge.target_steps) * 100);
+          const milestoneReached = currentSteps >= m.steps;
+          return (
+            <div
+              key={i}
+              className="absolute top-1/2 h-4 w-4 rounded-full border-2"
+              style={{
+                left: `${leftPct}%`,
+                transform: "translate(-50%, -50%)",
+                background: milestoneReached ? "var(--amber)" : "var(--surface)",
+                borderColor: "var(--amber)",
+              }}
+              title={`${formatSteps(m.steps)} pas — ${m.reward}`}
+            />
+          );
+        })}
       </div>
+
       <p className="text-lg text-muted">
         {formatSteps(currentSteps)} / {formatSteps(challenge.target_steps)} pas ({pct.toFixed(0)}%)
       </p>
+
+      {challenge.milestones.length > 0 && (
+        <div className="flex flex-col gap-1">
+          {challenge.milestones.map((m, i) => {
+            const milestoneReached = currentSteps >= m.steps;
+            return (
+              <p key={i} className="text-base text-muted flex items-center gap-2">
+                <span>{milestoneReached ? "✅" : "⬜"}</span>
+                <span>
+                  {formatSteps(m.steps)} pas — {m.reward}
+                </span>
+              </p>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

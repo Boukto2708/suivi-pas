@@ -84,6 +84,8 @@ create table if not exists family_challenges (
   target_steps bigint not null check (target_steps > 0),
   start_date date not null default current_date,
   end_date date not null default (current_date + 6),
+  -- Étapes intermédiaires avant l'objectif final, ex: [{"steps": 10000000, "reward": "Restau famille"}, ...].
+  milestones jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now(),
   constraint family_challenges_date_range check (end_date >= start_date)
 );

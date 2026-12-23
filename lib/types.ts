@@ -65,11 +65,17 @@ export interface Reward {
   created_at: string;
 }
 
+export interface FamilyChallengeMilestone {
+  steps: number;
+  reward: string;
+}
+
 export interface FamilyChallenge {
   id: string;
   label: string;
   target_steps: number;
   start_date: string;
   end_date: string;
+  milestones: FamilyChallengeMilestone[];
   created_at: string;
 }
