@@ -50,24 +50,31 @@ function RewardItem({
 
   return (
     <li
-      className="rounded-xl border overflow-hidden"
+      className="rounded-2xl border shadow-sm overflow-hidden"
       style={
         unlocked
           ? {
               borderColor: "var(--amber)",
               background: "linear-gradient(135deg, color-mix(in srgb, var(--amber) 18%, transparent), color-mix(in srgb, var(--amber-soft) 18%, transparent))",
             }
-          : { borderColor: "var(--border)" }
+          : { borderColor: "var(--border)", background: "var(--background)" }
       }
     >
       <button
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left"
+        className="w-full flex items-center gap-4 px-5 py-4 text-left"
       >
-        <p className="text-xl font-semibold">
-          {unlocked ? "🏆 " : ""}
-          {reward.label}
-        </p>
+        <span
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl"
+          style={
+            unlocked
+              ? { background: "var(--amber)", color: "var(--amber-foreground)" }
+              : { background: "color-mix(in srgb, var(--muted) 18%, var(--background))", color: "var(--muted)" }
+          }
+        >
+          {unlocked ? "🏆" : "🎁"}
+        </span>
+        <p className="flex-1 text-xl font-semibold">{reward.label}</p>
         <span className="shrink-0 text-muted text-xl">{open ? "▲" : "▼"}</span>
       </button>
 
@@ -316,7 +323,7 @@ export function RewardsSection({
   }
 
   return (
-    <div className="w-full rounded-2xl border border-border bg-surface p-6 flex flex-col gap-4">
+    <div className="w-full rounded-3xl border border-border bg-surface shadow-sm p-6 flex flex-col gap-4">
       <h2 className="text-2xl font-semibold">🎁 Récompenses</h2>
 
       {rewards.length === 0 ? (

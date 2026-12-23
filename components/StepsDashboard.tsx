@@ -11,12 +11,42 @@ function formatSteps(n: number): string {
   return n.toLocaleString("fr-FR");
 }
 
+function ProgressRing({ pct, size = 208, strokeWidth = 16 }: { pct: number; size?: number; strokeWidth?: number }) {
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference * (1 - pct / 100);
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={radius}
+        fill="none"
+        stroke="color-mix(in srgb, var(--accent) 16%, var(--background))"
+        strokeWidth={strokeWidth}
+      />
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={radius}
+        fill="none"
+        stroke="var(--accent)"
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeDasharray={circumference}
+        strokeDashoffset={offset}
+        style={{ transition: "stroke-dashoffset 0.6s ease" }}
+      />
+    </svg>
+  );
+}
+
 function StatTile({ label, value, onClick }: { label: string; value: string; onClick?: () => void }) {
   return (
     <button
       onClick={onClick}
       disabled={!onClick}
-      className="flex flex-col items-center gap-1 rounded-xl bg-background border border-border py-4 px-2 disabled:opacity-100"
+      className="flex flex-col items-center gap-1 rounded-2xl bg-background border border-border py-4 px-2 disabled:opacity-100"
     >
       <p className="text-2xl font-semibold">{value}</p>
       <p className="text-base text-muted text-center leading-tight">{label}</p>
@@ -51,32 +81,26 @@ export function StepsDashboard({
   const currentMonth = new Date().getMonth();
 
   return (
-    <div className="w-full rounded-2xl border border-border bg-surface p-6 flex flex-col gap-5 relative overflow-hidden">
+    <div className="w-full rounded-3xl border border-border bg-surface shadow-sm p-6 flex flex-col gap-5 relative overflow-hidden">
       <div
         className="absolute inset-x-0 top-0 h-1.5"
         style={{ background: "linear-gradient(90deg, var(--accent), var(--course), var(--amber))" }}
       />
 
-      <div>
-        <p className="text-xl text-muted">
+      <div className="flex flex-col items-center gap-1 pt-1">
+        <p className="text-xl text-muted text-center">
           {reached ? `🎉 Objectif ${goal.year} atteint !` : `👣 Pas restants pour ${goal.year}`}
         </p>
-        <p className="text-6xl font-bold text-accent">{formatSteps(remaining)}</p>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <div
-          className="h-4 w-full overflow-hidden rounded-full"
-          style={{ background: "color-mix(in srgb, var(--accent) 18%, var(--background))" }}
-        >
-          <div
-            className="h-full rounded-full transition-all"
-            style={{ width: `${pct}%`, background: "linear-gradient(90deg, var(--accent), var(--accent-soft))" }}
-          />
-        </div>
-        <button onClick={() => setBreakdown("year")} className="text-left">
+        <button onClick={() => setBreakdown("year")} className="relative mt-2" aria-label="Voir le détail de l'année">
+          <ProgressRing pct={pct} />
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 px-6">
+            <span className="text-4xl font-bold text-accent leading-none">{formatSteps(remaining)}</span>
+            <span className="text-base text-muted">pas restants</span>
+          </div>
+        </button>
+        <button onClick={() => setBreakdown("year")} className="mt-1">
           <p className="text-lg text-muted underline underline-offset-4">
-            {formatSteps(walked)} pas sur {formatSteps(goal.target_steps)} ({pct.toFixed(1)} %) — voir le détail
+            {formatSteps(walked)} / {formatSteps(goal.target_steps)} ({pct.toFixed(1)} %) — voir le détail
           </p>
         </button>
       </div>

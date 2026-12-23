@@ -54,7 +54,7 @@ export function AddStepsForm({ profileId, year }: { profileId: string; year: num
   return (
     <form
       onSubmit={handleSubmit}
-      className="w-full rounded-2xl border border-border bg-surface p-6 flex flex-col gap-4"
+      className="w-full rounded-3xl border border-border bg-surface shadow-sm p-6 flex flex-col gap-4"
     >
       <label htmlFor="steps" className="text-2xl font-semibold">
         J&apos;ai marché

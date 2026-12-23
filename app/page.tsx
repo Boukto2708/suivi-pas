@@ -95,7 +95,7 @@ export default async function Home() {
   const pasContent = (
     <>
       {isPreparingNextYear && (
-        <div className="w-full rounded-2xl border border-border bg-surface p-6 flex flex-col gap-4">
+        <div className="w-full rounded-3xl border border-border bg-surface shadow-sm p-6 flex flex-col gap-4">
           <h2 className="text-2xl font-semibold">🎄 Objectif {nextYear}</h2>
           {!nextYearGoal ? (
             <GoalSetup profileId={activeProfile.id} year={nextYear} />

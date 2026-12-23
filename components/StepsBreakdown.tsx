@@ -91,7 +91,7 @@ export function StepsBreakdown({
             key={r.key}
             onClick={r.onClick}
             disabled={!r.onClick}
-            className="w-full flex items-center justify-between rounded-xl border border-border bg-surface px-5 py-4 text-left disabled:opacity-100"
+            className="w-full flex items-center justify-between rounded-2xl border border-border bg-surface shadow-sm px-5 py-4 text-left disabled:opacity-100"
           >
             <span className="text-xl font-medium capitalize">{r.label}</span>
             <span className="text-xl font-semibold text-accent">{formatSteps(r.steps)}</span>

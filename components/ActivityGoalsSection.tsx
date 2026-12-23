@@ -34,6 +34,18 @@ function TypeBadge({ type }: { type: ActivityType }) {
   );
 }
 
+function TypeAvatar({ type }: { type: ActivityType }) {
+  const { bg, fg, emoji } = TYPE_BADGE_STYLE[type];
+  return (
+    <span
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl"
+      style={{ background: bg, color: fg }}
+    >
+      {emoji}
+    </span>
+  );
+}
+
 function PendingGoalItem({
   goal,
   hasReward,
@@ -48,86 +60,102 @@ function PendingGoalItem({
   onCompleteSession: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [showFullProgram, setShowFullProgram] = useState(false);
   const program = goal.program;
+  const hasProgram = !!program && program.length > 0;
+  const programPct = hasProgram ? (goal.program_progress / program.length) * 100 : 0;
 
   return (
-    <li className="rounded-xl border border-border bg-background overflow-hidden">
+    <li className="rounded-2xl border border-border bg-background shadow-sm overflow-hidden">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left"
+        className="w-full flex items-center gap-4 px-5 py-4 text-left"
       >
-        <p className="text-xl font-semibold">
-          {goal.label}
-          {hasReward && <span className="ml-2" title="Débloque une récompense">🎁</span>}
-        </p>
+        <TypeAvatar type={goal.type} />
+        <div className="flex-1 min-w-0">
+          <p className="text-xl font-semibold">
+            {goal.label}
+            {hasReward && <span className="ml-2" title="Débloque une récompense">🎁</span>}
+          </p>
+          {hasProgram && (
+            <div className="flex items-center gap-2 mt-1.5">
+              <div
+                className="h-1.5 flex-1 rounded-full overflow-hidden"
+                style={{ background: "color-mix(in srgb, var(--accent) 18%, var(--background))" }}
+              >
+                <div
+                  className="h-full rounded-full"
+                  style={{ width: `${programPct}%`, background: "var(--accent)" }}
+                />
+              </div>
+              <span className="text-base text-muted shrink-0">
+                {goal.program_progress}/{program.length} séances
+              </span>
+            </div>
+          )}
+        </div>
         <span className="shrink-0 text-muted text-xl">{open ? "▲" : "▼"}</span>
       </button>
 
       {open && (
-        <div className="px-5 pb-4 flex flex-col gap-3">
-          {!program || program.length === 0 ? (
+        <div className="px-5 pb-5 flex flex-col gap-3">
+          {!hasProgram ? (
             <>
               <TypeBadge type={goal.type} />
               <button
                 onClick={onComplete}
                 disabled={isPending}
-                className="w-full rounded-lg bg-accent px-5 py-3 text-xl font-semibold text-accent-foreground disabled:opacity-60"
+                className="w-full rounded-xl bg-accent px-5 py-3 text-xl font-semibold text-accent-foreground disabled:opacity-60"
               >
                 ✓ Fait
               </button>
             </>
           ) : (
-            <>
-              <div className="flex items-center gap-2 flex-wrap">
-                <TypeBadge type={goal.type} />
-                <span className="text-lg text-muted">
-                  Séance {goal.program_progress + 1}/{program.length}
-                </span>
-              </div>
-
-              <div className="rounded-lg bg-surface border border-border px-4 py-3">
-                <p className="text-lg font-semibold">
-                  {program[goal.program_progress].title}{" "}
-                  <span className="text-muted font-normal">({program[goal.program_progress].duration})</span>
-                </p>
-                <p className="text-lg text-muted mt-1">{program[goal.program_progress].detail}</p>
-              </div>
-
-              <button
-                onClick={() => setShowFullProgram((v) => !v)}
-                className="text-lg text-muted underline underline-offset-4 self-start"
-              >
-                {showFullProgram ? "Masquer le programme complet" : "Voir le programme complet"}
-              </button>
-
-              {showFullProgram && (
-                <ul className="flex flex-col gap-2">
-                  {program.map((session, i) => (
-                    <li
-                      key={i}
-                      className={`text-lg px-3 py-2 rounded-lg ${
-                        i < goal.program_progress
-                          ? "text-muted line-through"
-                          : i === goal.program_progress
-                            ? "font-semibold"
-                            : "text-muted"
-                      }`}
-                    >
-                      {session.title} ({session.duration})
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              <button
-                onClick={onCompleteSession}
-                disabled={isPending}
-                className="w-full rounded-lg bg-accent px-5 py-3 text-xl font-semibold text-accent-foreground disabled:opacity-60"
-              >
-                ✓ Séance faite
-              </button>
-            </>
+            <ul className="flex flex-col gap-2">
+              {program.map((session, i) => {
+                const state = i < goal.program_progress ? "done" : i === goal.program_progress ? "current" : "locked";
+                return (
+                  <li
+                    key={i}
+                    className="flex flex-col gap-2 rounded-xl px-4 py-3"
+                    style={
+                      state === "current"
+                        ? { border: "2px solid var(--accent)", background: "var(--surface)" }
+                        : { background: "var(--surface)" }
+                    }
+                  >
+                    <div className="flex items-center gap-3">
+                      <span
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base font-semibold"
+                        style={
+                          state === "done"
+                            ? { background: "var(--accent)", color: "var(--accent-foreground)" }
+                            : state === "current"
+                              ? { border: "2px solid var(--accent)", color: "var(--accent)" }
+                              : { background: "color-mix(in srgb, var(--muted) 18%, var(--background))", color: "var(--muted)" }
+                        }
+                      >
+                        {state === "done" ? "✓" : i + 1}
+                      </span>
+                      <p className={`flex-1 text-lg ${state === "locked" ? "text-muted" : "font-semibold"}`}>
+                        {session.title} <span className="text-muted font-normal">({session.duration})</span>
+                      </p>
+                    </div>
+                    {state === "current" && (
+                      <>
+                        <p className="text-base text-muted pl-11">{session.detail}</p>
+                        <button
+                          onClick={onCompleteSession}
+                          disabled={isPending}
+                          className="w-full rounded-lg bg-accent px-4 py-2.5 text-lg font-semibold text-accent-foreground disabled:opacity-60"
+                        >
+                          ✓ Séance faite
+                        </button>
+                      </>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </div>
       )}
@@ -277,7 +305,7 @@ export function ActivityGoalsSection({
   }
 
   return (
-    <div className="w-full rounded-2xl border border-border bg-surface p-6 flex flex-col gap-4">
+    <div className="w-full rounded-3xl border border-border bg-surface shadow-sm p-6 flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-semibold">🏃 Défis courir / marcher</h2>
         {streak > 0 && (
