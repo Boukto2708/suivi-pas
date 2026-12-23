@@ -8,6 +8,7 @@ import {
   totalStepsWalked,
   type MonthlyRecap,
 } from "@/lib/calculations";
+import { CompletedGoalsThisMonth } from "@/components/CompletedGoalsThisMonth";
 import { GoalSetup } from "@/components/GoalSetup";
 import { PersonalRecords } from "@/components/PersonalRecords";
 import { ShareCard } from "@/components/ShareCard";
@@ -96,6 +97,7 @@ export function StepsDashboard({
   goalsTotal: number;
 }) {
   const [breakdown, setBreakdown] = useState<"year" | "month" | null>(null);
+  const [showCompletedGoals, setShowCompletedGoals] = useState(false);
   const remaining = remainingSteps(goal, entries);
   const walked = totalStepsWalked(entries);
   const pct = progressPercent(goal, entries);
@@ -137,7 +139,11 @@ export function StepsDashboard({
             </span>
           )}
         </StatTile>
-        <StatTile label="défis ce mois-ci" value={String(monthlyRecap.goalsCompleted)} />
+        <StatTile
+          label="défis ce mois-ci"
+          value={String(monthlyRecap.goalsCompleted)}
+          onClick={() => setShowCompletedGoals(true)}
+        />
         <StatTile label={streak > 1 ? "jours d'affilée" : "jour d'affilée"} value={`🔥 ${streak}`} />
       </div>
 
@@ -172,6 +178,9 @@ export function StepsDashboard({
           initialView={{ level: "calendar", month: currentMonth }}
           onClose={() => setBreakdown(null)}
         />
+      )}
+      {showCompletedGoals && (
+        <CompletedGoalsThisMonth goals={goals} onClose={() => setShowCompletedGoals(false)} />
       )}
     </div>
   );
