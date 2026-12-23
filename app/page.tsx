@@ -1,13 +1,15 @@
 import { getGoalForYear } from "@/lib/actions/goals";
-import { listEntriesForYear } from "@/lib/actions/entries";
+import { listAllEntries, listEntriesForYear } from "@/lib/actions/entries";
 import { listActivityGoals } from "@/lib/actions/activityGoals";
 import { listRewards } from "@/lib/actions/rewards";
+import { getActiveFamilyChallenge, sumStepsThisWeekAllProfiles } from "@/lib/actions/familyChallenges";
 import { clearActiveProfile, getActiveProfileId, listProfiles } from "@/lib/actions/profiles";
 import { completedGoalsCount, computeMonthlyRecap, computeStreak, currentYear, profileAvatar } from "@/lib/calculations";
 import { GoalSetup } from "@/components/GoalSetup";
 import { StepsDashboard } from "@/components/StepsDashboard";
 import { AddStepsForm } from "@/components/AddStepsForm";
 import { ActivityGoalsSection } from "@/components/ActivityGoalsSection";
+import { FamilyChallengeCard } from "@/components/FamilyChallengeCard";
 import { RewardsSection } from "@/components/RewardsSection";
 import { ConfettiOverlay } from "@/components/Confetti";
 import { ProfileSelector } from "@/components/ProfileSelector";
@@ -65,13 +67,17 @@ export default async function Home() {
   // suivante en avance, sans attendre le 1er janvier.
   const isPreparingNextYear = now.getMonth() === 11 && now.getDate() >= 20;
 
-  const [goal, entries, activityGoals, rewards, nextYearGoal] = await Promise.all([
-    getGoalForYear(activeProfile.id, year),
-    listEntriesForYear(activeProfile.id, year),
-    listActivityGoals(activeProfile.id),
-    listRewards(activeProfile.id),
-    isPreparingNextYear ? getGoalForYear(activeProfile.id, nextYear) : Promise.resolve(null),
-  ]);
+  const [goal, entries, allEntries, activityGoals, rewards, nextYearGoal, familyChallenge, familyStepsThisWeek] =
+    await Promise.all([
+      getGoalForYear(activeProfile.id, year),
+      listEntriesForYear(activeProfile.id, year),
+      listAllEntries(activeProfile.id),
+      listActivityGoals(activeProfile.id),
+      listRewards(activeProfile.id),
+      isPreparingNextYear ? getGoalForYear(activeProfile.id, nextYear) : Promise.resolve(null),
+      getActiveFamilyChallenge(),
+      sumStepsThisWeekAllProfiles(),
+    ]);
   const streak = computeStreak(activityGoals);
   const completedCount = completedGoalsCount(activityGoals);
   const monthlyRecap = computeMonthlyRecap(entries, activityGoals, now);
@@ -103,6 +109,8 @@ export default async function Home() {
             profileName={activeProfile.name}
             goal={goal}
             entries={entries}
+            allEntries={allEntries}
+            goals={activityGoals}
             monthlyRecap={monthlyRecap}
             streak={streak}
             goalsCompleted={completedCount}
@@ -115,12 +123,17 @@ export default async function Home() {
   );
 
   const defisContent = (
-    <ActivityGoalsSection
-      profileId={activeProfile.id}
-      goals={activityGoals}
-      rewards={rewards}
-      streak={streak}
-    />
+    <>
+      <FamilyChallengeCard challenge={familyChallenge} currentSteps={familyStepsThisWeek} />
+      <ActivityGoalsSection
+        profileId={activeProfile.id}
+        goals={activityGoals}
+        rewards={rewards}
+        streak={streak}
+        entries={entries}
+        weeklyTarget={activeProfile.weekly_session_target}
+      />
+    </>
   );
 
   const recompensesContent = (

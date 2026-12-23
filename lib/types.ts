@@ -1,6 +1,7 @@
 export interface Profile {
   id: string;
   name: string;
+  weekly_session_target: number | null;
   created_at: string;
 }
 
@@ -59,5 +60,12 @@ export interface Reward {
   // activity_goal_id (défi précis à compléter pour la débloquer).
   threshold: number | null;
   activity_goal_id: string | null;
+  created_at: string;
+}
+
+export interface FamilyChallenge {
+  id: string;
+  label: string;
+  target_steps: number;
   created_at: string;
 }

@@ -1,14 +1,17 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import {
   completeNextSession,
   createActivityGoal,
   deleteActivityGoal,
+  postponeSession,
   setActivityGoalCompleted,
 } from "@/lib/actions/activityGoals";
+import { activeDaysThisWeek } from "@/lib/calculations";
 import { fireConfetti } from "@/components/Confetti";
-import { ACTIVITY_TYPE_LABELS, type ActivityGoal, type ActivityType, type Reward } from "@/lib/types";
+import { WeeklyRegularity } from "@/components/WeeklyRegularity";
+import { ACTIVITY_TYPE_LABELS, type ActivityGoal, type ActivityType, type Reward, type StepEntry } from "@/lib/types";
 
 type FilterValue = "tous" | ActivityType;
 
@@ -46,18 +49,71 @@ function TypeAvatar({ type }: { type: ActivityType }) {
   );
 }
 
+function parseDurationMinutes(duration: string): number | null {
+  const match = duration.match(/(\d+)\s*min/i);
+  return match ? parseInt(match[1], 10) : null;
+}
+
+function SessionTimer({ duration }: { duration: string }) {
+  const minutes = parseDurationMinutes(duration);
+  const [remaining, setRemaining] = useState((minutes ?? 0) * 60);
+  const [running, setRunning] = useState(false);
+
+  useEffect(() => {
+    if (!running || remaining <= 0) return;
+    const t = setTimeout(() => setRemaining((r) => r - 1), 1000);
+    return () => clearTimeout(t);
+  }, [running, remaining]);
+
+  if (minutes === null) return null;
+
+  const done = remaining === 0;
+  const mm = String(Math.floor(remaining / 60)).padStart(2, "0");
+  const ss = String(remaining % 60).padStart(2, "0");
+
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-lg bg-background border border-border px-3 py-2">
+      <span className={`text-2xl font-mono tabular-nums ${done ? "text-accent font-semibold" : ""}`}>
+        {done ? "⏰ Terminé" : `${mm}:${ss}`}
+      </span>
+      <div className="flex gap-2 shrink-0">
+        {!done && (
+          <button
+            onClick={() => setRunning((r) => !r)}
+            className="rounded-lg border border-border px-3 py-1.5 text-base font-medium"
+          >
+            {running ? "⏸ Pause" : "▶ Démarrer"}
+          </button>
+        )}
+        <button
+          onClick={() => {
+            setRunning(false);
+            setRemaining(minutes * 60);
+          }}
+          className="rounded-lg border border-border px-3 py-1.5 text-base font-medium"
+          aria-label="Réinitialiser le minuteur"
+        >
+          ↺
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function PendingGoalItem({
   goal,
   hasReward,
   isPending,
   onComplete,
   onCompleteSession,
+  onPostponeSession,
 }: {
   goal: ActivityGoal;
   hasReward: boolean;
   isPending: boolean;
   onComplete: () => void;
   onCompleteSession: () => void;
+  onPostponeSession: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const program = goal.program;
@@ -143,6 +199,7 @@ function PendingGoalItem({
                     {state === "current" && (
                       <>
                         <p className="text-base text-muted pl-11">{session.detail}</p>
+                        <SessionTimer duration={session.duration} />
                         <button
                           onClick={onCompleteSession}
                           disabled={isPending}
@@ -150,6 +207,15 @@ function PendingGoalItem({
                         >
                           ✓ Séance faite
                         </button>
+                        {i < program.length - 1 && (
+                          <button
+                            onClick={onPostponeSession}
+                            disabled={isPending}
+                            className="w-full rounded-lg border border-border px-4 py-2 text-base text-muted disabled:opacity-60"
+                          >
+                            Reporter cette séance
+                          </button>
+                        )}
                       </>
                     )}
                   </li>
@@ -264,11 +330,15 @@ export function ActivityGoalsSection({
   goals,
   rewards,
   streak,
+  entries,
+  weeklyTarget,
 }: {
   profileId: string;
   goals: ActivityGoal[];
   rewards: Reward[];
   streak: number;
+  entries: StepEntry[];
+  weeklyTarget: number | null;
 }) {
   const [isPending, startTransition] = useTransition();
   const [filter, setFilter] = useState<FilterValue>("tous");
@@ -277,6 +347,7 @@ export function ActivityGoalsSection({
   const totalCount = goals.length;
   const totalCompleted = goals.filter((g) => g.completed_at !== null).length;
   const overallPct = totalCount > 0 ? (totalCompleted / totalCount) * 100 : 0;
+  const activeDays = activeDaysThisWeek(entries);
 
   const filtered = filter === "tous" ? goals : goals.filter((g) => g.type === filter);
   const pending = filtered.filter((g) => g.completed_at === null);
@@ -294,6 +365,12 @@ export function ActivityGoalsSection({
     if (isLastSession) fireConfetti();
     startTransition(async () => {
       await completeNextSession(goal.id);
+    });
+  }
+
+  function postpone(goalId: string) {
+    startTransition(async () => {
+      await postponeSession(goalId);
     });
   }
 
@@ -327,6 +404,8 @@ export function ActivityGoalsSection({
         </p>
       </div>
 
+      <WeeklyRegularity profileId={profileId} target={weeklyTarget} activeDays={activeDays} />
+
       <div className="flex gap-2 flex-wrap">
         {FILTERS.map((f) => (
           <button
@@ -354,6 +433,7 @@ export function ActivityGoalsSection({
               isPending={isPending}
               onComplete={() => toggle(goal.id, true)}
               onCompleteSession={() => completeSession(goal)}
+              onPostponeSession={() => postpone(goal.id)}
             />
           ))}
         </ul>

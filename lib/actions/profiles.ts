@@ -31,6 +31,21 @@ export async function createProfile(name: string): Promise<string> {
   return data.id;
 }
 
+export async function setWeeklySessionTarget(profileId: string, target: number | null) {
+  if (target !== null && (!Number.isFinite(target) || target <= 0)) {
+    throw new Error("L'objectif doit être un nombre positif.");
+  }
+
+  const supabase = createServerSupabaseClient();
+  const { error } = await supabase
+    .from("profiles")
+    .update({ weekly_session_target: target === null ? null : Math.round(target) })
+    .eq("id", profileId);
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/");
+}
+
 export async function getActiveProfileId(): Promise<string | null> {
   const cookieStore = await cookies();
   return cookieStore.get(COOKIE_NAME)?.value ?? null;

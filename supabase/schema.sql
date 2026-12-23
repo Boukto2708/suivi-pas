@@ -5,6 +5,9 @@
 create table if not exists profiles (
   id uuid primary key default gen_random_uuid(),
   name text not null unique,
+  -- Objectif de régularité : nombre de jours actifs (pas loggés) visés par semaine.
+  -- Nul tant que le profil n'a pas défini d'objectif de régularité.
+  weekly_session_target integer check (weekly_session_target > 0),
   created_at timestamptz not null default now()
 );
 
@@ -70,6 +73,15 @@ create table if not exists rewards (
 create index if not exists rewards_profile_idx on rewards (profile_id);
 create index if not exists rewards_activity_goal_idx on rewards (activity_goal_id);
 
+-- Défi commun à tous les profils (ex: "50 000 pas cumulés cette semaine"), évalué
+-- en sommant les step_entries de tous les profils sur la semaine en cours.
+create table if not exists family_challenges (
+  id uuid primary key default gen_random_uuid(),
+  label text not null,
+  target_steps bigint not null check (target_steps > 0),
+  created_at timestamptz not null default now()
+);
+
 -- Pas d'authentification (app privée, usage familial) : accès ouvert via la clé anon,
 -- la séparation des données entre profils est gérée côté application (profile_id).
 alter table profiles enable row level security;
@@ -96,3 +108,12 @@ alter table rewards enable row level security;
 drop policy if exists "allow all on rewards" on rewards;
 create policy "allow all on rewards" on rewards
   for all using (true) with check (true);
+
+alter table family_challenges enable row level security;
+drop policy if exists "allow all on family_challenges" on family_challenges;
+create policy "allow all on family_challenges" on family_challenges
+  for all using (true) with check (true);
+-- Les tables créées depuis le Table Editor héritent des privilèges anon/authenticated
+-- automatiquement ; une table créée par SQL brut (comme ici) ne les a pas : il faut
+-- les accorder explicitement, sans quoi les policies RLS ci-dessus restent inopérantes.
+grant select, insert, update, delete on table family_challenges to anon, authenticated;

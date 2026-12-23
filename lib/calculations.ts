@@ -91,39 +91,144 @@ function startOfWeekUTC(date: Date): Date {
   return utcMidnight(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + diff);
 }
 
-/** Total de pas par semaine (lundi-dimanche) pour un mois donné, triées chronologiquement. */
-export function groupStepsByWeek(entries: StepEntry[], year: number, month: number): PeriodTotal[] {
+export function formatDayLabel(dateIso: string): string {
+  return new Date(dateIso).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+}
+
+export interface DayTotal {
+  date: string;
+  day: number;
+  steps: number;
+}
+
+/** Pas par jour pour un mois donné (tous les jours du mois, 0 si aucune donnée ce jour-là). */
+export function groupStepsByDayForMonth(entries: StepEntry[], year: number, month: number): DayTotal[] {
+  const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
   const totals = new Map<string, number>();
   for (const e of entries) {
     const d = new Date(e.date);
-    if (d.getUTCFullYear() !== year || d.getUTCMonth() !== month) continue;
-    const key = toIsoDate(startOfWeekUTC(d));
-    totals.set(key, (totals.get(key) ?? 0) + e.steps);
+    if (d.getUTCFullYear() === year && d.getUTCMonth() === month) {
+      totals.set(e.date, (totals.get(e.date) ?? 0) + e.steps);
+    }
   }
-  return [...totals.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([key, steps]) => {
-      const start = new Date(key);
-      const end = utcMidnight(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate() + 6);
-      const label = `${start.getUTCDate()} – ${end.getUTCDate()} ${MONTH_NAMES[end.getUTCMonth()].slice(0, 3)}`;
-      return { key, label, steps };
-    });
+  return Array.from({ length: daysInMonth }, (_, i) => {
+    const day = i + 1;
+    const date = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    return { date, day, steps: totals.get(date) ?? 0 };
+  });
 }
 
-/** Entrées d'une semaine (lundi-dimanche) donnée, triées par date croissante. */
-export function entriesForWeek(entries: StepEntry[], weekStartIso: string): StepEntry[] {
-  const start = new Date(weekStartIso).getTime();
-  const end = start + 6 * 86400000;
-  return entries
-    .filter((e) => {
-      const t = new Date(e.date).getTime();
-      return t >= start && t <= end;
-    })
-    .sort((a, b) => a.date.localeCompare(b.date));
+/** Indice (0=lundi..6=dimanche) du 1er jour du mois, pour aligner la grille du calendrier. */
+export function firstWeekdayOfMonth(year: number, month: number): number {
+  const day = new Date(Date.UTC(year, month, 1)).getUTCDay();
+  return day === 0 ? 6 : day - 1;
 }
 
-export function formatDayLabel(dateIso: string): string {
-  return new Date(dateIso).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+/** Entrées d'un jour précis. */
+export function entriesForDay(entries: StepEntry[], dateIso: string): StepEntry[] {
+  return entries.filter((e) => e.date === dateIso);
+}
+
+export interface DayRecord {
+  date: string;
+  steps: number;
+}
+
+/** Jour avec le plus de pas, toutes dates confondues (null si aucune entrée). */
+export function bestDay(entries: StepEntry[]): DayRecord | null {
+  if (entries.length === 0) return null;
+  return entries.reduce<DayRecord>(
+    (best, e) => (e.steps > best.steps ? { date: e.date, steps: e.steps } : best),
+    { date: entries[0].date, steps: entries[0].steps }
+  );
+}
+
+export interface MonthRecord {
+  year: number;
+  month: number;
+  steps: number;
+}
+
+/** Mois (toutes années confondues) avec le plus de pas cumulés (null si aucune entrée). */
+export function bestMonth(entries: StepEntry[]): MonthRecord | null {
+  const totals = new Map<string, MonthRecord>();
+  for (const e of entries) {
+    const d = new Date(e.date);
+    const year = d.getUTCFullYear();
+    const month = d.getUTCMonth();
+    const key = `${year}-${month}`;
+    const existing = totals.get(key);
+    if (existing) existing.steps += e.steps;
+    else totals.set(key, { year, month, steps: e.steps });
+  }
+  let best: MonthRecord | null = null;
+  for (const m of totals.values()) {
+    if (!best || m.steps > best.steps) best = m;
+  }
+  return best;
+}
+
+/** Plus longue série historique (pas seulement la série en cours) de jours consécutifs
+ * avec au moins un objectif coché. */
+export function longestStreakEver(goals: ActivityGoal[]): number {
+  const dates = [
+    ...new Set(goals.filter((g) => g.completed_at !== null).map((g) => toIsoDate(new Date(g.completed_at!)))),
+  ].sort();
+  if (dates.length === 0) return 0;
+
+  let longest = 1;
+  let current = 1;
+  for (let i = 1; i < dates.length; i++) {
+    const prev = new Date(dates[i - 1]).getTime();
+    const curr = new Date(dates[i]).getTime();
+    if (curr - prev === 86400000) {
+      current++;
+      longest = Math.max(longest, current);
+    } else {
+      current = 1;
+    }
+  }
+  return longest;
+}
+
+export interface MonthComparison {
+  current: number;
+  previous: number;
+  deltaPct: number | null;
+}
+
+/** Compare les pas du mois en cours à ceux du mois précédent (gère le changement d'année). */
+export function monthOverMonthDelta(entries: StepEntry[], now: Date = new Date()): MonthComparison {
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const prevMonth = month === 0 ? 11 : month - 1;
+  const prevYear = month === 0 ? year - 1 : year;
+
+  let current = 0;
+  let previous = 0;
+  for (const e of entries) {
+    const d = new Date(e.date);
+    const y = d.getUTCFullYear();
+    const m = d.getUTCMonth();
+    if (y === year && m === month) current += e.steps;
+    else if (y === prevYear && m === prevMonth) previous += e.steps;
+  }
+
+  const deltaPct = previous > 0 ? ((current - previous) / previous) * 100 : null;
+  return { current, previous, deltaPct };
+}
+
+/** Nombre de jours distincts avec au moins un pas loggé, sur la semaine (lundi-dimanche) en cours. */
+export function activeDaysThisWeek(entries: StepEntry[], now: Date = new Date()): number {
+  const today = utcMidnight(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const weekStart = startOfWeekUTC(today).getTime();
+  const weekEnd = weekStart + 7 * 86400000;
+  const days = new Set<string>();
+  for (const e of entries) {
+    const t = new Date(e.date).getTime();
+    if (t >= weekStart && t < weekEnd) days.add(e.date);
+  }
+  return days.size;
 }
 
 const AVATAR_POOL = ["🏃", "🚶", "🚴", "⭐", "🔥", "💪", "🏆", "🎯", "🌟", "⚡"];

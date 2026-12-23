@@ -31,6 +31,30 @@ export async function completeNextSession(id: string) {
   revalidatePath("/");
 }
 
+/** Reporte la séance en cours à la fin du programme, sans perdre la progression
+ * déjà acquise sur les séances précédentes. Sans effet si c'est déjà la dernière. */
+export async function postponeSession(id: string) {
+  const supabase = createServerSupabaseClient();
+  const { data: goal, error: fetchError } = await supabase
+    .from("activity_goals")
+    .select("program, program_progress")
+    .eq("id", id)
+    .single();
+  if (fetchError) throw new Error(fetchError.message);
+
+  const program = (goal.program ?? []) as ProgramSession[];
+  if (goal.program_progress >= program.length - 1) return;
+
+  const reordered = [...program];
+  const [postponed] = reordered.splice(goal.program_progress, 1);
+  reordered.push(postponed);
+
+  const { error } = await supabase.from("activity_goals").update({ program: reordered }).eq("id", id);
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/");
+}
+
 export async function listActivityGoals(profileId: string): Promise<ActivityGoal[]> {
   const supabase = createServerSupabaseClient();
   const { data, error } = await supabase

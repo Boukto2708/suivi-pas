@@ -1,11 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { progressPercent, remainingSteps, totalStepsWalked, type MonthlyRecap } from "@/lib/calculations";
+import {
+  monthOverMonthDelta,
+  progressPercent,
+  remainingSteps,
+  totalStepsWalked,
+  type MonthlyRecap,
+} from "@/lib/calculations";
 import { GoalSetup } from "@/components/GoalSetup";
+import { PersonalRecords } from "@/components/PersonalRecords";
 import { ShareCard } from "@/components/ShareCard";
 import { StepsBreakdown } from "@/components/StepsBreakdown";
-import type { StepEntry, StepGoal } from "@/lib/types";
+import type { ActivityGoal, StepEntry, StepGoal } from "@/lib/types";
 
 function formatSteps(n: number): string {
   return n.toLocaleString("fr-FR");
@@ -41,7 +48,17 @@ function ProgressRing({ pct, size = 208, strokeWidth = 16 }: { pct: number; size
   );
 }
 
-function StatTile({ label, value, onClick }: { label: string; value: string; onClick?: () => void }) {
+function StatTile({
+  label,
+  value,
+  onClick,
+  children,
+}: {
+  label: string;
+  value: string;
+  onClick?: () => void;
+  children?: React.ReactNode;
+}) {
   return (
     <button
       onClick={onClick}
@@ -50,6 +67,7 @@ function StatTile({ label, value, onClick }: { label: string; value: string; onC
     >
       <p className="text-2xl font-semibold">{value}</p>
       <p className="text-base text-muted text-center leading-tight">{label}</p>
+      {children}
     </button>
   );
 }
@@ -59,6 +77,8 @@ export function StepsDashboard({
   profileName,
   goal,
   entries,
+  allEntries,
+  goals,
   monthlyRecap,
   streak,
   goalsCompleted,
@@ -68,6 +88,8 @@ export function StepsDashboard({
   profileName: string;
   goal: StepGoal;
   entries: StepEntry[];
+  allEntries: StepEntry[];
+  goals: ActivityGoal[];
   monthlyRecap: MonthlyRecap;
   streak: number;
   goalsCompleted: number;
@@ -79,6 +101,7 @@ export function StepsDashboard({
   const pct = progressPercent(goal, entries);
   const reached = remaining <= 0;
   const currentMonth = new Date().getMonth();
+  const comparison = monthOverMonthDelta(allEntries);
 
   return (
     <div className="w-full rounded-3xl border border-border bg-surface shadow-sm p-6 flex flex-col gap-5 relative overflow-hidden">
@@ -107,7 +130,13 @@ export function StepsDashboard({
           label="pas ce mois-ci"
           value={formatSteps(monthlyRecap.stepsWalked)}
           onClick={() => setBreakdown("month")}
-        />
+        >
+          {comparison.deltaPct !== null && (
+            <span className="text-sm text-muted">
+              {comparison.deltaPct >= 0 ? "▲" : "▼"} {Math.abs(comparison.deltaPct).toFixed(0)}% vs mois dernier
+            </span>
+          )}
+        </StatTile>
         <StatTile label="défis ce mois-ci" value={String(monthlyRecap.goalsCompleted)} />
         <StatTile label={streak > 1 ? "jours d'affilée" : "jour d'affilée"} value={`🔥 ${streak}`} />
       </div>
@@ -126,6 +155,8 @@ export function StepsDashboard({
         <GoalSetup profileId={profileId} year={goal.year} currentTarget={goal.target_steps} compact />
       </div>
 
+      <PersonalRecords allEntries={allEntries} goals={goals} />
+
       {breakdown === "year" && (
         <StepsBreakdown
           entries={entries}
@@ -138,7 +169,7 @@ export function StepsDashboard({
         <StepsBreakdown
           entries={entries}
           year={goal.year}
-          initialView={{ level: "week", month: currentMonth }}
+          initialView={{ level: "calendar", month: currentMonth }}
           onClose={() => setBreakdown(null)}
         />
       )}

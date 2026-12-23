@@ -17,6 +17,19 @@ export async function listEntriesForYear(profileId: string, year: number): Promi
   return data ?? [];
 }
 
+/** Toutes les entrées d'un profil, toutes années confondues (pour les records et
+ * comparaisons qui ne doivent pas s'arrêter au 1er janvier). */
+export async function listAllEntries(profileId: string): Promise<StepEntry[]> {
+  const supabase = createServerSupabaseClient();
+  const { data, error } = await supabase
+    .from("step_entries")
+    .select("*")
+    .eq("profile_id", profileId)
+    .order("date", { ascending: false });
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
 export async function addStepEntry(
   profileId: string,
   year: number,
