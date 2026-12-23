@@ -1,4 +1,4 @@
-import { getGoalForYear } from "@/lib/actions/goals";
+import { getGoalForYear, listGoalsForProfile } from "@/lib/actions/goals";
 import { listAllEntries, listEntriesForYear } from "@/lib/actions/entries";
 import { listActivityGoals } from "@/lib/actions/activityGoals";
 import { listRewards } from "@/lib/actions/rewards";
@@ -11,6 +11,7 @@ import { AddStepsForm } from "@/components/AddStepsForm";
 import { ActivityGoalsSection } from "@/components/ActivityGoalsSection";
 import { FamilyChallengeCard } from "@/components/FamilyChallengeCard";
 import { RewardsSection } from "@/components/RewardsSection";
+import { ProfileTab } from "@/components/ProfileTab";
 import { ConfettiOverlay } from "@/components/Confetti";
 import { ProfileSelector } from "@/components/ProfileSelector";
 import { AppTabs } from "@/components/AppTabs";
@@ -67,15 +68,18 @@ export default async function Home() {
   // suivante en avance, sans attendre le 1er janvier.
   const isPreparingNextYear = now.getMonth() === 11 && now.getDate() >= 20;
 
-  const [goal, entries, allEntries, activityGoals, rewards, nextYearGoal, familyChallenge] = await Promise.all([
-    getGoalForYear(activeProfile.id, year),
-    listEntriesForYear(activeProfile.id, year),
-    listAllEntries(activeProfile.id),
-    listActivityGoals(activeProfile.id),
-    listRewards(activeProfile.id),
-    isPreparingNextYear ? getGoalForYear(activeProfile.id, nextYear) : Promise.resolve(null),
-    getActiveFamilyChallenge(),
-  ]);
+  const [goal, entries, allEntries, activityGoals, rewards, nextYearGoal, familyChallenge, allGoals] =
+    await Promise.all([
+      getGoalForYear(activeProfile.id, year),
+      listEntriesForYear(activeProfile.id, year),
+      listAllEntries(activeProfile.id),
+      listActivityGoals(activeProfile.id),
+      listRewards(activeProfile.id),
+      isPreparingNextYear ? getGoalForYear(activeProfile.id, nextYear) : Promise.resolve(null),
+      getActiveFamilyChallenge(),
+      listGoalsForProfile(activeProfile.id),
+    ]);
+  const pastGoals = allGoals.filter((g) => g.year < year);
   const familyStepsInRange = familyChallenge
     ? await sumStepsInRange(familyChallenge.start_date, familyChallenge.end_date)
     : 0;
@@ -85,22 +89,6 @@ export default async function Home() {
 
   const pasContent = (
     <>
-      {isPreparingNextYear && (
-        <div className="w-full rounded-3xl border border-border bg-surface shadow-sm p-6 flex flex-col gap-4">
-          <h2 className="text-2xl font-semibold">🎄 Objectif {nextYear}</h2>
-          {!nextYearGoal ? (
-            <GoalSetup profileId={activeProfile.id} year={nextYear} />
-          ) : (
-            <GoalSetup
-              profileId={activeProfile.id}
-              year={nextYear}
-              currentTarget={nextYearGoal.target_steps}
-              compact
-            />
-          )}
-        </div>
-      )}
-
       {!goal ? (
         <GoalSetup profileId={activeProfile.id} year={year} />
       ) : (
@@ -147,11 +135,22 @@ export default async function Home() {
     />
   );
 
+  const profilContent = (
+    <ProfileTab
+      profileId={activeProfile.id}
+      pastGoals={pastGoals}
+      allEntries={allEntries}
+      isPreparingNextYear={isPreparingNextYear}
+      nextYear={nextYear}
+      nextYearGoal={nextYearGoal}
+    />
+  );
+
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8">
       <ConfettiOverlay />
       <AppHeader name={activeProfile.name} />
-      <AppTabs pas={pasContent} defis={defisContent} recompenses={recompensesContent} />
+      <AppTabs pas={pasContent} defis={defisContent} recompenses={recompensesContent} profil={profilContent} />
     </main>
   );
 }

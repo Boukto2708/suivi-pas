@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  computeDailyPace,
   monthOverMonthDelta,
   progressPercent,
   remainingSteps,
@@ -104,6 +105,8 @@ export function StepsDashboard({
   const reached = remaining <= 0;
   const currentMonth = new Date().getMonth();
   const comparison = monthOverMonthDelta(allEntries);
+  const dailyPace = computeDailyPace(goal, entries);
+  const dailyPct = dailyPace.dailyTarget > 0 ? Math.min(100, (dailyPace.todaySteps / dailyPace.dailyTarget) * 100) : 100;
 
   return (
     <div className="w-full rounded-3xl border border-border bg-surface shadow-sm p-6 flex flex-col gap-5 relative overflow-hidden">
@@ -126,6 +129,24 @@ export function StepsDashboard({
           </p>
         </button>
       </div>
+
+      {!reached && (
+        <div className="rounded-2xl border border-border bg-background px-4 py-3 flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-lg font-semibold">🎯 Aujourd&apos;hui</p>
+            <p className="text-lg text-muted">
+              {formatSteps(dailyPace.todaySteps)} / {formatSteps(dailyPace.dailyTarget)} pas
+            </p>
+          </div>
+          <div
+            className="h-2 w-full overflow-hidden rounded-full"
+            style={{ background: "color-mix(in srgb, var(--accent) 18%, var(--background))" }}
+          >
+            <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${dailyPct}%` }} />
+          </div>
+          <p className="text-base text-muted">Objectif du jour pour rester sur ta trajectoire {goal.year}.</p>
+        </div>
+      )}
 
       <div className="grid grid-cols-3 gap-3">
         <StatTile

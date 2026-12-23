@@ -2,22 +2,25 @@
 
 import { useState, type ReactNode } from "react";
 
-type Tab = "pas" | "defis" | "recompenses";
+type Tab = "pas" | "defis" | "recompenses" | "profil";
 
 const TABS: { value: Tab; emoji: string; label: string }[] = [
   { value: "pas", emoji: "👣", label: "Pas" },
   { value: "defis", emoji: "🏃", label: "Défis" },
   { value: "recompenses", emoji: "🎁", label: "Récompenses" },
+  { value: "profil", emoji: "👤", label: "Profil" },
 ];
 
 export function AppTabs({
   pas,
   defis,
   recompenses,
+  profil,
 }: {
   pas: ReactNode;
   defis: ReactNode;
   recompenses: ReactNode;
+  profil: ReactNode;
 }) {
   const [tab, setTab] = useState<Tab>("pas");
 
@@ -27,6 +30,7 @@ export function AppTabs({
         <div className={tab === "pas" ? "flex flex-col gap-6" : "hidden"}>{pas}</div>
         <div className={tab === "defis" ? "flex flex-col gap-6" : "hidden"}>{defis}</div>
         <div className={tab === "recompenses" ? "flex flex-col gap-6" : "hidden"}>{recompenses}</div>
+        <div className={tab === "profil" ? "flex flex-col gap-6" : "hidden"}>{profil}</div>
       </div>
 
       <nav

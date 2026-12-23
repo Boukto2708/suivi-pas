@@ -16,6 +16,17 @@ export async function getGoalForYear(profileId: string, year: number): Promise<S
   return data;
 }
 
+export async function listGoalsForProfile(profileId: string): Promise<StepGoal[]> {
+  const supabase = createServerSupabaseClient();
+  const { data, error } = await supabase
+    .from("step_goals")
+    .select("*")
+    .eq("profile_id", profileId)
+    .order("year", { ascending: false });
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
 export async function setGoalForYear(profileId: string, year: number, targetSteps: number) {
   if (!Number.isFinite(targetSteps) || targetSteps <= 0) {
     throw new Error("L'objectif doit être un nombre positif.");

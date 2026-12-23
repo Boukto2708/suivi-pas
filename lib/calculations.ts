@@ -20,6 +20,28 @@ export function remainingSteps(goal: StepGoal, entries: StepEntry[]): number {
   return Math.max(0, goal.target_steps - totalStepsWalked(entries));
 }
 
+export interface DailyPace {
+  todaySteps: number;
+  dailyTarget: number;
+}
+
+/** Pas marchés aujourd'hui vs. l'objectif du jour (pas restants répartis sur les
+ * jours restants de l'année), pour rester sur la trajectoire de l'objectif annuel. */
+export function computeDailyPace(goal: StepGoal, entries: StepEntry[], now: Date = new Date()): DailyPace {
+  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
+    now.getDate()
+  ).padStart(2, "0")}`;
+  const todaySteps = entries.filter((e) => e.date === todayIso).reduce((sum, e) => sum + e.steps, 0);
+
+  const remaining = remainingSteps(goal, entries);
+  const endOfYear = new Date(goal.year, 11, 31);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const remainingDays = Math.max(1, Math.round((endOfYear.getTime() - today.getTime()) / 86400000) + 1);
+  const dailyTarget = remaining > 0 ? Math.ceil(remaining / remainingDays) : 0;
+
+  return { todaySteps, dailyTarget };
+}
+
 export function progressPercent(goal: StepGoal, entries: StepEntry[]): number {
   if (goal.target_steps <= 0) return 0;
   const pct = (totalStepsWalked(entries) / goal.target_steps) * 100;
