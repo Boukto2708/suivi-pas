@@ -60,6 +60,72 @@ export function computeMonthlyRecap(
   return { stepsWalked, goalsCompleted };
 }
 
+export const MONTH_NAMES = [
+  "janvier", "février", "mars", "avril", "mai", "juin",
+  "juillet", "août", "septembre", "octobre", "novembre", "décembre",
+];
+
+export interface PeriodTotal {
+  key: string;
+  label: string;
+  steps: number;
+}
+
+/** Total de pas par mois de l'année (12 entrées, 0 si aucune donnée). */
+export function groupStepsByMonth(entries: StepEntry[], year: number): PeriodTotal[] {
+  const totals = new Array(12).fill(0);
+  for (const e of entries) {
+    const d = new Date(e.date);
+    if (d.getUTCFullYear() === year) totals[d.getUTCMonth()] += e.steps;
+  }
+  return totals.map((steps, i) => ({
+    key: `${year}-${String(i + 1).padStart(2, "0")}`,
+    label: MONTH_NAMES[i],
+    steps,
+  }));
+}
+
+function startOfWeekUTC(date: Date): Date {
+  const day = date.getUTCDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  return utcMidnight(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + diff);
+}
+
+/** Total de pas par semaine (lundi-dimanche) pour un mois donné, triées chronologiquement. */
+export function groupStepsByWeek(entries: StepEntry[], year: number, month: number): PeriodTotal[] {
+  const totals = new Map<string, number>();
+  for (const e of entries) {
+    const d = new Date(e.date);
+    if (d.getUTCFullYear() !== year || d.getUTCMonth() !== month) continue;
+    const key = toIsoDate(startOfWeekUTC(d));
+    totals.set(key, (totals.get(key) ?? 0) + e.steps);
+  }
+  return [...totals.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, steps]) => {
+      const start = new Date(key);
+      const end = utcMidnight(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate() + 6);
+      const label = `${start.getUTCDate()} – ${end.getUTCDate()} ${MONTH_NAMES[end.getUTCMonth()].slice(0, 3)}`;
+      return { key, label, steps };
+    });
+}
+
+/** Entrées d'une semaine (lundi-dimanche) donnée, triées par date croissante. */
+export function entriesForWeek(entries: StepEntry[], weekStartIso: string): StepEntry[] {
+  const start = new Date(weekStartIso).getTime();
+  const end = start + 6 * 86400000;
+  return entries
+    .filter((e) => {
+      const t = new Date(e.date).getTime();
+      return t >= start && t <= end;
+    })
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export function formatDayLabel(dateIso: string): string {
+  return new Date(dateIso).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+}
+
 const AVATAR_POOL = ["🏃", "🚶", "🚴", "⭐", "🔥", "💪", "🏆", "🎯", "🌟", "⚡"];
 
 /** Emoji stable par nom (même profil = même avatar à chaque fois), sans colonne dédiée. */
