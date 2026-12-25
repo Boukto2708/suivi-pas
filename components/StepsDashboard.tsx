@@ -122,7 +122,7 @@ export function StepsDashboard({
           </p>
         </button>
         <a
-          href={`shortcuts://run-shortcut?name=${encodeURIComponent("Mise à jour pas")}`}
+          href={`shortcuts://run-shortcut?name=${encodeURIComponent("SyncPas")}`}
           className="mt-2 rounded-xl border border-border px-4 py-2.5 text-base font-medium"
         >
           🔄 Mettre à jour mes pas maintenant
