@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { clearActiveProfile } from "@/lib/actions/profiles";
+import { profileAvatar } from "@/lib/calculations";
 import { GoalSetup } from "@/components/GoalSetup";
 import { NotificationSetup } from "@/components/NotificationSetup";
 import { SendReminderForm } from "@/components/SendReminderForm";
@@ -34,6 +36,20 @@ export function ProfileTab({
 
   return (
     <div className="flex flex-col gap-6">
+      <div className="w-full rounded-3xl border border-border bg-surface shadow-sm p-6 flex flex-col gap-4">
+        <h2 className="text-2xl font-semibold">
+          {profileAvatar(profileName)} {profileName}
+        </h2>
+        <form action={clearActiveProfile}>
+          <button
+            type="submit"
+            className="rounded-xl border border-border px-4 py-3 text-lg font-medium self-start"
+          >
+            Changer de profil
+          </button>
+        </form>
+      </div>
+
       <div className="w-full rounded-3xl border border-border bg-surface shadow-sm p-6 flex flex-col gap-4">
         <h2 className="text-2xl font-semibold">🔔 Notifications</h2>
         <NotificationSetup profileId={profileId} />

@@ -3,7 +3,7 @@ import { listAllEntries, listEntriesForYear } from "@/lib/actions/entries";
 import { listActivityGoals } from "@/lib/actions/activityGoals";
 import { listRewards } from "@/lib/actions/rewards";
 import { getActiveFamilyChallenge, sumStepsInRange } from "@/lib/actions/familyChallenges";
-import { clearActiveProfile, getActiveProfileId, listProfiles } from "@/lib/actions/profiles";
+import { getActiveProfileId, listProfiles } from "@/lib/actions/profiles";
 import { completedGoalsCount, computeMonthlyRecap, computeStreak, currentYear, profileAvatar } from "@/lib/calculations";
 import { GoalSetup } from "@/components/GoalSetup";
 import { StepsDashboard } from "@/components/StepsDashboard";
@@ -21,16 +21,9 @@ export const dynamic = "force-dynamic";
 function AppHeader({ name }: { name: string }) {
   return (
     <>
-      <div className="flex items-center justify-between">
-        <span className="text-lg text-muted">
-          {profileAvatar(name)} {name}
-        </span>
-        <form action={clearActiveProfile}>
-          <button type="submit" className="text-lg text-muted underline underline-offset-4">
-            Changer de profil
-          </button>
-        </form>
-      </div>
+      <p className="text-lg text-muted">
+        {profileAvatar(name)} {name}
+      </p>
       <h1 className="text-center text-4xl font-bold text-accent">🏃 Move or Die</h1>
     </>
   );
