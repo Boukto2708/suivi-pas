@@ -121,6 +121,12 @@ export function StepsDashboard({
             {formatSteps(walked)} / {formatSteps(goal.target_steps)} ({pct.toFixed(1)} %) — voir le détail
           </p>
         </button>
+        <a
+          href={`shortcuts://run-shortcut?name=${encodeURIComponent("Sync Pas Santé")}`}
+          className="mt-2 rounded-xl border border-border px-4 py-2.5 text-base font-medium"
+        >
+          🔄 Mettre à jour mes pas maintenant
+        </a>
       </div>
 
       {!reached && (
