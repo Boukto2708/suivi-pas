@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { seedProfileFromPapa } from "@/lib/actions/seedProfile";
 import type { Profile } from "@/lib/types";
 
 const COOKIE_NAME = "profile_id";
@@ -28,6 +29,9 @@ export async function createProfile(name: string): Promise<string> {
     .select("id")
     .single();
   if (error) throw new Error(error.message);
+
+  await seedProfileFromPapa(data.id);
+
   return data.id;
 }
 
