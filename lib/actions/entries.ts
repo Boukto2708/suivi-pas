@@ -17,6 +17,20 @@ export async function listEntriesForYear(profileId: string, year: number): Promi
   return data ?? [];
 }
 
+/** Entrées de tous les profils sur une période donnée (incluse) — pour le détail
+ * par personne d'un défi famille, qui n'est pas limité à un seul profil. */
+export async function listEntriesInRange(startDate: string, endDate: string): Promise<StepEntry[]> {
+  const supabase = createServerSupabaseClient();
+  const { data, error } = await supabase
+    .from("step_entries")
+    .select("*")
+    .gte("date", startDate)
+    .lte("date", endDate)
+    .order("date", { ascending: true });
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
 /** Toutes les entrées d'un profil, toutes années confondues (pour les records et
  * comparaisons qui ne doivent pas s'arrêter au 1er janvier). */
 export async function listAllEntries(profileId: string): Promise<StepEntry[]> {

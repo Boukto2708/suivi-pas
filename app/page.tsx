@@ -1,5 +1,5 @@
 import { getGoalForYear, listGoalsForProfile } from "@/lib/actions/goals";
-import { listAllEntries, listEntriesForYear } from "@/lib/actions/entries";
+import { listAllEntries, listEntriesForYear, listEntriesInRange } from "@/lib/actions/entries";
 import { listActivityGoals } from "@/lib/actions/activityGoals";
 import { listRewards } from "@/lib/actions/rewards";
 import { getActiveFamilyChallenge, sumStepsInRange } from "@/lib/actions/familyChallenges";
@@ -75,9 +75,12 @@ export default async function Home() {
       listGoalsForProfile(activeProfile.id),
     ]);
   const pastGoals = allGoals.filter((g) => g.year < year);
-  const familyStepsInRange = familyChallenge
-    ? await sumStepsInRange(familyChallenge.start_date, familyChallenge.end_date)
-    : 0;
+  const [familyStepsInRange, familyChallengeEntries] = familyChallenge
+    ? await Promise.all([
+        sumStepsInRange(familyChallenge.start_date, familyChallenge.end_date),
+        listEntriesInRange(familyChallenge.start_date, familyChallenge.end_date),
+      ])
+    : [0, []];
   const streak = computeStreak(activityGoals);
   const completedCount = completedGoalsCount(activityGoals);
   const monthlyRecap = computeMonthlyRecap(entries, activityGoals, now);
@@ -105,7 +108,12 @@ export default async function Home() {
 
   const defisContent = (
     <>
-      <FamilyChallengeCard challenge={familyChallenge} currentSteps={familyStepsInRange} />
+      <FamilyChallengeCard
+        challenge={familyChallenge}
+        currentSteps={familyStepsInRange}
+        profiles={profiles}
+        entries={familyChallengeEntries}
+      />
       <ActivityGoalsSection
         profileId={activeProfile.id}
         profiles={profiles}

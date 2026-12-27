@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { createFamilyChallenge, deleteFamilyChallenge, updateFamilyChallenge } from "@/lib/actions/familyChallenges";
 import { fireConfetti } from "@/components/Confetti";
-import type { FamilyChallenge, FamilyChallengeMilestone } from "@/lib/types";
+import { ChallengeDetail } from "@/components/ChallengeDetail";
+import type { FamilyChallenge, FamilyChallengeMilestone, Profile, StepEntry } from "@/lib/types";
 
 function formatSteps(n: number): string {
   return n.toLocaleString("fr-FR");
@@ -269,12 +270,17 @@ function CreateForm() {
 export function FamilyChallengeCard({
   challenge,
   currentSteps,
+  profiles,
+  entries,
 }: {
   challenge: FamilyChallenge | null;
   currentSteps: number;
+  profiles: Profile[];
+  entries: StepEntry[];
 }) {
   const [isPending, startTransition] = useTransition();
   const [editing, setEditing] = useState(false);
+  const [showDetail, setShowDetail] = useState(false);
   const reached = !!challenge && currentSteps >= challenge.target_steps;
   const prevSteps = useRef<number | null>(null);
 
@@ -372,9 +378,19 @@ export function FamilyChallengeCard({
         })}
       </div>
 
-      <p className="text-lg text-muted">
-        {formatSteps(currentSteps)} / {formatSteps(challenge.target_steps)} pas ({pct.toFixed(0)}%)
-      </p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-lg text-muted">
+          {formatSteps(currentSteps)} / {formatSteps(challenge.target_steps)} pas ({pct.toFixed(0)}%)
+        </p>
+        <button
+          onClick={() => setShowDetail(true)}
+          className="text-base text-muted underline underline-offset-4 shrink-0"
+        >
+          Détail par personne
+        </button>
+      </div>
+
+      {showDetail && <ChallengeDetail entries={entries} profiles={profiles} onClose={() => setShowDetail(false)} />}
 
       {challenge.milestones.length > 0 && (
         <div className="flex flex-col gap-1">
