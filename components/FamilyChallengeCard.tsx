@@ -337,14 +337,35 @@ export function FamilyChallengeCard({
   }
 
   return (
-    <div className="w-full rounded-3xl border border-border bg-surface shadow-sm p-6 flex flex-col gap-3">
+    <div
+      onClick={() => setShowDetail(true)}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") setShowDetail(true);
+      }}
+      className="w-full rounded-3xl border border-border bg-surface shadow-sm p-6 flex flex-col gap-3 text-left cursor-pointer"
+    >
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-2xl font-semibold">👨‍👩‍👧 Défi famille</h2>
         <div className="flex gap-3 shrink-0">
-          <button onClick={() => setEditing(true)} className="text-base text-muted underline underline-offset-4">
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              setEditing(true);
+            }}
+            className="text-base text-muted underline underline-offset-4"
+          >
             Modifier
           </button>
-          <button onClick={handleDelete} disabled={isPending} className="text-base text-muted underline underline-offset-4">
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              handleDelete();
+            }}
+            disabled={isPending}
+            className="text-base text-muted underline underline-offset-4"
+          >
             Terminer
           </button>
         </div>
@@ -378,19 +399,15 @@ export function FamilyChallengeCard({
         })}
       </div>
 
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-lg text-muted">
-          {formatSteps(currentSteps)} / {formatSteps(challenge.target_steps)} pas ({pct.toFixed(0)}%)
-        </p>
-        <button
-          onClick={() => setShowDetail(true)}
-          className="text-base text-muted underline underline-offset-4 shrink-0"
-        >
-          Détail par personne
-        </button>
-      </div>
+      <p className="text-lg text-muted">
+        {formatSteps(currentSteps)} / {formatSteps(challenge.target_steps)} pas ({pct.toFixed(0)}%)
+      </p>
 
-      {showDetail && <ChallengeDetail entries={entries} profiles={profiles} onClose={() => setShowDetail(false)} />}
+      {showDetail && (
+        <div onClick={(e) => e.stopPropagation()}>
+          <ChallengeDetail entries={entries} profiles={profiles} onClose={() => setShowDetail(false)} />
+        </div>
+      )}
 
       {challenge.milestones.length > 0 && (
         <div className="flex flex-col gap-1">
