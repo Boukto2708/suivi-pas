@@ -29,7 +29,11 @@ export function SendReminderForm({ fromName, profiles }: { fromName: string; pro
     setError("");
     setSent(false);
     try {
-      await sendReminder(targetId, fromName, message);
+      const result = await sendReminder(targetId, fromName, message);
+      if (!result.ok) {
+        setError(result.error ?? "Erreur lors de l'envoi.");
+        return;
+      }
       setMessage("");
       setSent(true);
     } catch (err) {

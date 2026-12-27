@@ -35,20 +35,29 @@ export async function deleteSubscriptionByEndpoint(endpoint: string) {
 }
 
 /** Envoie un rappel/encouragement à toutes les notifications abonnées d'un profil.
- * Les abonnements qui ne répondent plus (410 Gone) sont automatiquement supprimés. */
-export async function sendReminder(toProfileId: string, fromName: string, message: string) {
+ * Les abonnements qui ne répondent plus (410 Gone) sont automatiquement supprimés.
+ *
+ * Retourne un résultat plutôt que de lever une exception pour les échecs attendus :
+ * en production, Next.js remplace le message des erreurs levées par une Server
+ * Action par un texte générique côté client (pour éviter de divulguer des
+ * détails sensibles), donc un `throw` ici ne serait jamais lisible par l'utilisateur. */
+export async function sendReminder(
+  toProfileId: string,
+  fromName: string,
+  message: string
+): Promise<{ ok: boolean; error?: string }> {
   const cleanMessage = message.trim();
-  if (cleanMessage === "") throw new Error("Le message est requis.");
+  if (cleanMessage === "") return { ok: false, error: "Le message est requis." };
 
   const supabase = createServerSupabaseClient();
   const { data: subscriptions, error } = await supabase
     .from("push_subscriptions")
     .select("*")
     .eq("profile_id", toProfileId);
-  if (error) throw new Error(error.message);
+  if (error) return { ok: false, error: error.message };
 
   if (!subscriptions || subscriptions.length === 0) {
-    throw new Error("Cette personne n'a pas activé les notifications.");
+    return { ok: false, error: "Cette personne n'a pas activé les notifications." };
   }
 
   const payload = JSON.stringify({
@@ -75,6 +84,7 @@ export async function sendReminder(toProfileId: string, fromName: string, messag
   );
 
   if (results.every((r) => r.status === "rejected")) {
-    throw new Error("Échec de l'envoi de la notification.");
+    return { ok: false, error: "Échec de l'envoi de la notification." };
   }
+  return { ok: true };
 }
