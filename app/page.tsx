@@ -58,8 +58,10 @@ export default async function Home() {
   const nextYear = year + 1;
   const now = new Date();
   // Dernière quinzaine de décembre : on laisse préparer l'objectif de l'année
-  // suivante en avance, sans attendre le 1er janvier.
-  const isPreparingNextYear = now.getMonth() === 11 && now.getDate() >= 20;
+  // suivante en avance, sans attendre le 1er janvier. La condition sur l'année
+  // réelle évite de redéclencher ce prompt pendant toute l'année 2027, puisque
+  // l'objectif 2027 a lui-même démarré en avance (27 décembre 2026).
+  const isPreparingNextYear = now.getFullYear() === year && now.getMonth() === 11 && now.getDate() >= 20;
 
   const [goal, entries, allEntries, activityGoals, rewards, nextYearGoal, familyChallenge, allGoals] =
     await Promise.all([

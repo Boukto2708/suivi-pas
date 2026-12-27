@@ -8,8 +8,25 @@ function toIsoDate(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
+const EARLY_GOAL_YEAR_START = "2026-12-27";
+const EARLY_GOAL_YEAR_END = "2026-12-31";
+const EARLY_GOAL_YEAR = 2027;
+
+/** L'objectif 2027 démarre en avance (27 décembre 2026, au lieu du 1er janvier) :
+ * ce raccourci rattache ces derniers jours de 2026 à 2027 plutôt qu'à 2026. */
+export function goalYearForDate(dateIso: string): number {
+  if (dateIso >= EARLY_GOAL_YEAR_START && dateIso <= EARLY_GOAL_YEAR_END) {
+    return EARLY_GOAL_YEAR;
+  }
+  return Number(dateIso.slice(0, 4));
+}
+
 export function currentYear(): number {
-  return new Date().getFullYear();
+  const now = new Date();
+  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
+    now.getDate()
+  ).padStart(2, "0")}`;
+  return goalYearForDate(todayIso);
 }
 
 export function totalStepsWalked(entries: StepEntry[]): number {

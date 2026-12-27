@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { goalYearForDate } from "@/lib/calculations";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const EMBEDDED_DATE_PATTERN = /(\d{4}-\d{2}-\d{2})/;
@@ -137,7 +138,7 @@ export async function POST(request: NextRequest) {
   }
   const profileName = rawProfile.trim();
 
-  const year = Number(date.slice(0, 4));
+  const year = goalYearForDate(date);
   const roundedSteps = Math.round(stepsValue);
   const supabase = createServerSupabaseClient();
 
