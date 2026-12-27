@@ -30,6 +30,68 @@ function normalizeDate(raw: unknown): string | null {
   return null;
 }
 
+const DEFAULT_DAYS_SINCE_SYNC = 13; // aucune entrée encore : on part sur 2 semaines de rattrapage
+const MAX_DAYS_SINCE_SYNC = 60; // garde-fou contre une boucle démesurée côté raccourci
+
+/** Combien de jours se sont écoulés depuis la dernière entrée connue pour ce
+ * profil — pour que le raccourci sache sur combien de jours boucler au lieu
+ * d'un nombre fixe de jours à chaque fois. */
+export async function GET(request: NextRequest) {
+  if (!isAuthorized(request)) {
+    return NextResponse.json({ error: "Non autorisé." }, { status: 401 });
+  }
+
+  const profileName = new URL(request.url).searchParams.get("profile")?.trim();
+  if (!profileName) {
+    return NextResponse.json(
+      { error: "Le paramètre \"profile\" est requis (le prénom exact du profil)." },
+      { status: 400 }
+    );
+  }
+
+  const supabase = createServerSupabaseClient();
+
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("name", profileName)
+    .maybeSingle();
+  if (profileError) return NextResponse.json({ error: profileError.message }, { status: 500 });
+  if (!profile) {
+    return NextResponse.json({ error: `Profil "${profileName}" introuvable.` }, { status: 404 });
+  }
+
+  const { data: lastEntry, error: lastEntryError } = await supabase
+    .from("step_entries")
+    .select("date")
+    .eq("profile_id", profile.id)
+    .order("date", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (lastEntryError) return NextResponse.json({ error: lastEntryError.message }, { status: 500 });
+
+  if (!lastEntry) {
+    return NextResponse.json({ daysSinceSync: DEFAULT_DAYS_SINCE_SYNC, lastDate: null });
+  }
+
+  const todayUtc = Date.UTC(
+    new Date().getUTCFullYear(),
+    new Date().getUTCMonth(),
+    new Date().getUTCDate()
+  );
+  const lastDateUtc = Date.UTC(
+    Number(lastEntry.date.slice(0, 4)),
+    Number(lastEntry.date.slice(5, 7)) - 1,
+    Number(lastEntry.date.slice(8, 10))
+  );
+  const daysSinceSync = Math.max(
+    0,
+    Math.min(MAX_DAYS_SINCE_SYNC, Math.round((todayUtc - lastDateUtc) / 86400000))
+  );
+
+  return NextResponse.json({ daysSinceSync, lastDate: lastEntry.date });
+}
+
 export async function POST(request: NextRequest) {
   if (!isAuthorized(request)) {
     return NextResponse.json({ error: "Non autorisé." }, { status: 401 });
