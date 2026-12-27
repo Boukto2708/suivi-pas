@@ -36,10 +36,22 @@ export function NotificationSetup({ profileId }: { profileId: string }) {
       }
       const registration = await navigator.serviceWorker.register("/sw.js");
       const existing = await registration.pushManager.getSubscription();
+      if (existing) {
+        // Le téléphone pense être abonné, mais la ligne côté serveur a pu être
+        // supprimée (abonnement expiré nettoyé après un échec d'envoi) ou n'a
+        // jamais été sauvegardée correctement — on la revalide à chaque ouverture
+        // pour que "activé" ici veuille toujours dire "activé" pour le serveur.
+        try {
+          await saveSubscription(profileId, existing.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } });
+        } catch {
+          // Pas bloquant : on affiche quand même "activé" si le téléphone l'est,
+          // la prochaine tentative d'envoi retentera la sauvegarde.
+        }
+      }
       setStatus(existing ? "on" : "off");
     }
     check();
-  }, []);
+  }, [profileId]);
 
   async function handleEnable() {
     setWorking(true);
